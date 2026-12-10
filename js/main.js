@@ -9,8 +9,10 @@ import { HUD } from "./hud.js";
 import { LevelRun } from "./levels.js";
 import { LevelBackground } from "./environment.js";
 import { LaserBarriers, QuantumMechanics, StormMechanics, CoreMechanics } from "./hazards.js";
-import { PowerUps } from "./powerups.js";
+import { PowerUps, POWERUP_TYPES } from "./powerups.js";
 import { AudioSystem } from "./audio.js";
+import { VisualEffects } from "./effects.js";
+import { ORB_TYPES } from "./objects.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -38,6 +40,9 @@ const gameplay = {
   enter(levelId = 1) {
     this.player = new Player(game);
     this.background = new LevelBackground(game.width, game.height);
+    this.background.setQuality("medium");
+    this.effects = new VisualEffects(game.width, game.height);
+    this.effects.setQuality("medium");
     this.controls = new Controls(game, this.player);
     this.orbs = new OrbField(game.width, game.height);
     this.levelRun = new LevelRun(levelId);
@@ -87,6 +92,7 @@ const gameplay = {
     audio.stopMusic();
   },
   update(delta) {
+    this.effects.update(delta);
     if (this.paused) return;
     this.hitFlash = Math.max(0, this.hitFlash - delta);
     this.shakeTime = Math.max(0, this.shakeTime - delta);
@@ -97,9 +103,11 @@ const gameplay = {
     this.quantum?.update(delta, this.player, axis, this.orbs);
     const movementBoost = this.powerups.isActive("energyBoost") ? 1.2 : 1;
     this.player.update(delta, axis, (this.quantum?.movementScale ?? 1) * movementBoost);
+    this.effects.track(this.player.x, this.player.y);
     if (!this.powerups.isActive("timeFreeze")) {
       this.powerups.updateDrops(delta, this.levelRun.elapsed, this.player, (type) => {
         if (type === "energyBoost" && this.quantum) this.quantum.energy = 100;
+        this.effects.burst(this.player.x, this.player.y - 20, POWERUP_TYPES[type].color, 20);
         audio.play("powerup");
       });
     }
@@ -128,6 +136,7 @@ const gameplay = {
         this.player,
         this.sequence,
         (orb, result) => {
+          this.effects.burst(orb.x, orb.y, ORB_TYPES[orb.type].color, orb.type === "golden" ? 22 : 14);
           if (result.correct) {
             audio.play(orb.type === "golden" ? "golden" : "catch");
             if (result.chain > 0 && result.chain % 5 === 0) audio.play("combo");
@@ -147,8 +156,11 @@ const gameplay = {
           }
           if (orb.type === "glitch") this.applyPenalty(true);
         },
-        (_orb, requiredMiss) => {
-          if (requiredMiss) this.applyPenalty(false);
+        (orb, requiredMiss) => {
+          if (requiredMiss) {
+            this.effects.burst(orb.x, orb.y, "#ff5574", 8);
+            this.applyPenalty(false);
+          }
         }
       );
       const status = this.levelRun.evaluate(this.lives);
@@ -172,6 +184,7 @@ const gameplay = {
     if (this.paused) return;
     audio.play("gameOver");
     audio.pauseMusic();
+    this.effects.glitch();
     this.paused = true;
     this.hud.gameOver({
       score: this.scoring.score,
@@ -183,6 +196,7 @@ const gameplay = {
     if (this.paused) return;
     audio.play(this.levelRun.level.id === 5 ? "victory" : "levelComplete");
     audio.pauseMusic();
+    this.effects.launchFireworks(this.levelRun.level.id === 5 ? 7 : 4);
     this.paused = true;
     const level = this.levelRun.level;
     this.hud.levelComplete({
@@ -207,6 +221,7 @@ const gameplay = {
     this.powerups.render(ctx);
     this.player.render(ctx);
     this.scoring.render(ctx);
+    this.effects.render(ctx);
     if (this.debugHitboxes) {
       ctx.strokeStyle = "#ff5574";
       ctx.strokeRect(

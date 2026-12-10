@@ -6,9 +6,18 @@ export class LevelBackground {
     this.gridOffset = 0;
     this.lightningFlash = 0;
     this.energyWave = 0;
-    this.rain = Array.from({ length: 125 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
+    this.rain = [];
+    this.quality = "medium";
+    this.setQuality(this.quality);
+  }
+
+  setQuality(quality) {
+    const counts = { low: 65, medium: 125, high: 210 };
+    if (!counts[quality]) throw new RangeError(`Unknown graphics quality: ${quality}`);
+    this.quality = quality;
+    this.rain = Array.from({ length: counts[quality] }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
       length: Math.random() * 14 + 8,
       speed: Math.random() * 260 + 260
     }));
