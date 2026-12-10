@@ -6,25 +6,33 @@ import { OrbField } from "./objects.js";
 import { SequenceLogic, resolveCollisions } from "./collision.js";
 import { Scoring } from "./scoring.js";
 import { HUD } from "./hud.js";
-import { LevelRun, starsForRun } from "./levels.js";
+import { LEVELS, LevelRun, starsForRun } from "./levels.js";
 import { LevelBackground } from "./environment.js";
 import { LaserBarriers, QuantumMechanics, StormMechanics, CoreMechanics } from "./hazards.js";
 import { PowerUps, POWERUP_TYPES } from "./powerups.js";
 import { AudioSystem } from "./audio.js";
 import { VisualEffects } from "./effects.js";
 import { ORB_TYPES } from "./objects.js";
+import { GameStorage } from "./storage.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
   document.querySelector("#screen-layer")
 );
 const audio = new AudioSystem();
+const storage = new GameStorage();
 
 const menu = new Menu(game, {
-  getStats: () => ({ sound: audio.musicEnabled && audio.effectsEnabled }),
-  onAction(action) {
+  getStats: () => ({
+    ...storage.getMenuStats(),
+    sound: audio.musicEnabled && audio.effectsEnabled
+  }),
+  onAction(action, levelId) {
     audio.unlock();
-    if (action === "play") return game.changeState("gameplay");
+    if (action === "play") return game.changeState("gameplay", storage.getNextLevel());
+    if (action === "levels") return menu.showLevelSelect(LEVELS, storage.getLevelProgress());
+    if (action === "select-level") return game.changeState("gameplay", levelId);
+    if (action === "back") return menu.show();
     if (action === "sound") {
       const enabled = !audio.effectsEnabled || !audio.musicEnabled;
       audio.setMusicEnabled(enabled);
@@ -195,12 +203,14 @@ const gameplay = {
     this.effects.glitch();
     this.paused = true;
     this.endScreen = true;
+    storage.recordRunScore(this.levelRun.level.id, this.scoring.score);
+    const highScore = storage.getLevelProgress()[this.levelRun.level.id - 1].bestScore;
     this.hud.gameOver({
       score: this.scoring.score,
       highestChain: this.scoring.highestChain,
       catches: this.scoring.correctCatches,
       accuracy: this.scoring.accuracy,
-      highScore: this.scoring.bestScore,
+      highScore,
       onRetry: () => game.changeState("gameplay", this.levelRun.level.id),
       onMenu: () => game.changeState("menu")
     });
@@ -213,6 +223,8 @@ const gameplay = {
     this.paused = true;
     this.endScreen = true;
     const level = this.levelRun.level;
+    const stars = starsForRun(level, this.scoring);
+    storage.recordLevelComplete(level.id, { score: this.scoring.score, stars });
     if (level.id === 5) {
       this.hud.victory({
         score: this.scoring.score,
@@ -230,7 +242,7 @@ const gameplay = {
         highestChain: this.scoring.highestChain,
         catches: this.scoring.correctCatches,
         accuracy: this.scoring.accuracy,
-        stars: starsForRun(level, this.scoring),
+        stars,
         onNext: () => game.changeState("gameplay", level.id + 1),
         onReplay: () => game.changeState("gameplay", level.id),
         onMenu: () => game.changeState("menu")

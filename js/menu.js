@@ -118,6 +118,41 @@ export class Menu {
       </section>`;
   }
 
+  showLevelSelect(levels, progress) {
+    const cards = levels.map((level) => {
+      const record = progress[level.id - 1];
+      const lock = record.unlocked ? "" : "disabled";
+      const status = record.unlocked ? level.difficulty : "LOCKED";
+      return `<button class="level-card glass-panel" data-level-id="${level.id}" ${lock}>
+        <span class="level-number">LEVEL ${String(level.id).padStart(2, "0")}</span>
+        <strong>${level.name}</strong>
+        <span class="level-difficulty">${status}</span>
+        <span class="level-stars">${"★".repeat(record.stars)}${"☆".repeat(3 - record.stars)}</span>
+        <span class="level-best">BEST ${record.bestScore}</span>
+      </button>`;
+    }).join("");
+    this.layer.style.pointerEvents = "auto";
+    this.layer.innerHTML = `<style>${menuStyles}
+      .level-select { position:absolute; inset:0; display:flex; flex-direction:column; padding:24px min(6vw,72px); pointer-events:auto; }
+      .level-select h2 { margin:6px 0 18px; font:700 clamp(24px,4vw,36px) var(--font-display); }
+      .level-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:auto 0; }
+      .level-card { min-height:220px; padding:18px 12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:var(--ink); text-align:center; cursor:pointer; }
+      .level-card:disabled { opacity:.48; cursor:not-allowed; filter:saturate(.5); }
+      .level-card strong { font:600 16px var(--font-display); }
+      .level-number,.level-difficulty,.level-best { color:var(--muted); font:600 10px var(--font-display); letter-spacing:.12em; }
+      .level-stars { color:var(--gold); font-size:22px; letter-spacing:.1em; }
+      .level-back { align-self:flex-start; min-height:44px; padding:8px 18px; }
+      @media(max-width:900px) { .level-grid { grid-template-columns:repeat(3,minmax(0,1fr)); overflow:auto; } .level-card { min-height:170px; } }
+      @media(max-width:560px) { .level-select { padding:18px; } .level-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; } .level-card { min-height:150px; padding:12px 8px; } .level-card strong { font-size:13px; } }
+    </style>
+    <section class="level-select screen-enter" aria-label="Select a level">
+      <button class="neon-button level-back" data-action="back">← MAIN MENU</button>
+      <div class="menu-kicker">Select your drop zone</div>
+      <h2 class="neon-gradient">LEVEL SELECT</h2>
+      <div class="level-grid">${cards}</div>
+    </section>`;
+  }
+
   update(delta) {
     for (const particle of this.particles) {
       particle.y += particle.speed * delta;
@@ -174,7 +209,13 @@ export class Menu {
 
   handleClick(event) {
     const button = event.target.closest("[data-action]");
-    if (!button) return;
-    this.onAction(button.dataset.action);
+    if (button) {
+      this.onAction(button.dataset.action);
+      return;
+    }
+    const levelButton = event.target.closest("[data-level-id]");
+    if (levelButton && !levelButton.disabled) {
+      this.onAction("select-level", Number(levelButton.dataset.levelId));
+    }
   }
 }
