@@ -9,7 +9,7 @@ import { HUD } from "./hud.js";
 import { LevelRun } from "./levels.js";
 import { ORB_TYPES } from "./objects.js";
 import { LevelBackground } from "./environment.js";
-import { LaserBarriers, QuantumMechanics, StormMechanics } from "./hazards.js";
+import { LaserBarriers, QuantumMechanics, StormMechanics, CoreMechanics } from "./hazards.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -45,6 +45,7 @@ const gameplay = {
       : null;
     this.quantum = level.id === 3 ? new QuantumMechanics(game.width) : null;
     this.storm = level.id === 4 ? new StormMechanics() : null;
+    this.core = level.id === 5 ? new CoreMechanics() : null;
     this.sequence = new SequenceLogic(level.sequence);
     this.scoring = new Scoring();
     this.debugHitboxes = false;
@@ -76,6 +77,7 @@ const gameplay = {
     this.hitFlash = Math.max(0, this.hitFlash - delta);
     this.shakeTime = Math.max(0, this.shakeTime - delta);
     this.background.update(delta);
+    this.hud.update(delta);
     this.hazards?.update(delta);
     this.storm?.update(delta, this.orbs, this.background);
     if (this.levelRun.level.id === 2) {
@@ -88,13 +90,27 @@ const gameplay = {
     this.orbs.update(delta);
     this.scoring.update(delta);
     this.levelRun.update(delta);
+    this.core?.update(
+      delta,
+      this.levelRun,
+      this.orbs,
+      this.sequence,
+      this.background,
+      (message) => this.hud.notify(message)
+    );
     resolveCollisions(
       this.orbs,
       this.player,
       this.sequence,
       (orb, result) => {
         if (result.correct) {
-          const scored = this.scoring.recordCatch(orb.type, result.chain, orb.x, orb.y);
+          const scored = this.scoring.recordCatch(
+            orb.type,
+            result.chain,
+            orb.x,
+            orb.y,
+            this.core?.finalRush ? 10 : 0
+          );
           this.levelRun.recordCatch(orb.type, scored.points, result.chain);
         }
         else {

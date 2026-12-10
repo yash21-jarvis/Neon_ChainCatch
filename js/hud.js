@@ -14,6 +14,11 @@ const style = `
   }
   .pause-card { width:min(390px,100%); padding:30px; text-align:center; }
   .pause-card h2 { margin:0 0 20px; font:700 26px var(--font-display); }
+  .victory-text { animation: core-shutdown 1.8s ease-in-out infinite alternate; }
+  @keyframes core-shutdown {
+    from { text-shadow: 0 0 12px rgba(255,72,178,.45); transform: scale(.99); }
+    to { text-shadow: 0 0 34px rgba(255,72,178,.95); transform: scale(1.03); }
+  }
   .pause-card .neon-button { width:100%; min-height:48px; margin:5px 0; font:700 12px var(--font-display); }
   @media(max-width:600px) {
     .hud-pause { min-height:50px; min-width:54px; }
@@ -35,6 +40,8 @@ export class HUD {
     this.onPause = onPause;
     this.onResume = onResume;
     this.paused = false;
+    this.notification = "";
+    this.notificationAge = 0;
   }
 
   show() {
@@ -92,7 +99,7 @@ export class HUD {
       <section class="pause-layer screen-enter">
         <div class="pause-card glass-panel neon-border">
           <div class="menu-kicker">${final ? "Reactor shutdown" : "Objective complete"}</div>
-          <h2 class="neon-gradient">${final ? "CYBER CORE DEFEATED" : "LEVEL COMPLETE"}</h2>
+          <h2 class="neon-gradient ${final ? "victory-text" : ""}">${final ? "CYBER CORE DEFEATED" : "LEVEL COMPLETE"}</h2>
           <p>${level.name} &nbsp; · &nbsp; SCORE ${score}</p>
           <button class="neon-button primary-action" data-next>${final ? "PLAY AGAIN" : "NEXT LEVEL"}</button>
           <button class="neon-button" data-replay>REPLAY</button>
@@ -123,6 +130,15 @@ export class HUD {
   hide() {
     this.layer.replaceChildren();
     this.layer.style.pointerEvents = "none";
+  }
+
+  notify(message) {
+    this.notification = message;
+    this.notificationAge = 3;
+  }
+
+  update(delta) {
+    this.notificationAge = Math.max(0, this.notificationAge - delta);
   }
 
   render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3, energy }) {
@@ -195,6 +211,15 @@ export class HUD {
       ctx.fillRect(24, this.game.height - 30, 116, 5);
       ctx.fillStyle = "#a76bff";
       ctx.fillRect(24, this.game.height - 30, 116 * (energy / 100), 5);
+    }
+    if (this.notificationAge > 0) {
+      ctx.globalAlpha = Math.min(1, this.notificationAge);
+      ctx.textAlign = "center";
+      ctx.font = "700 12px Orbitron, sans-serif";
+      ctx.fillStyle = "#fff";
+      ctx.shadowColor = "#a76bff";
+      ctx.shadowBlur = 14;
+      ctx.fillText(this.notification, width / 2, 103);
     }
     ctx.restore();
   }

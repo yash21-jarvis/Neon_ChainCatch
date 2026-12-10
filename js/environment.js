@@ -5,6 +5,7 @@ export class LevelBackground {
     this.time = 0;
     this.gridOffset = 0;
     this.lightningFlash = 0;
+    this.energyWave = 0;
     this.rain = Array.from({ length: 125 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -17,6 +18,7 @@ export class LevelBackground {
     this.time += delta;
     this.gridOffset = (this.gridOffset + delta * 22) % 46;
     this.lightningFlash = Math.max(0, this.lightningFlash - delta);
+    this.energyWave = Math.max(0, this.energyWave - delta);
     for (const drop of this.rain) {
       drop.y += drop.speed * delta;
       if (drop.y > this.height + drop.length) {
@@ -30,12 +32,19 @@ export class LevelBackground {
     this.lightningFlash = 0.2;
   }
 
+  triggerWave() {
+    this.energyWave = 1.8;
+  }
+
   render(ctx, level) {
-    if (level.background === "training") this.renderTraining(ctx);
-    else if (level.background === "chaos") this.renderChaos(ctx);
-    else if (level.background === "quantum") this.renderQuantum(ctx);
-    else if (level.background === "storm") this.renderStorm(ctx);
-    else this.renderGeneric(ctx);
+    const backgrounds = {
+      training: this.renderTraining,
+      chaos: this.renderChaos,
+      quantum: this.renderQuantum,
+      storm: this.renderStorm,
+      core: this.renderCore
+    };
+    (backgrounds[level.background] || this.renderGeneric).call(this, ctx);
   }
 
   renderTraining(ctx) {
@@ -46,18 +55,12 @@ export class LevelBackground {
     sky.addColorStop(1, "#07152b");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
-
-    ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.fillStyle = "#69efff";
+    ctx.fillStyle = "rgba(105,239,255,.18)";
     ctx.beginPath();
     ctx.arc(width * 0.72, 152, 72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
-
     for (let x = 0; x < width; x += 53) {
-      const noise = Math.abs(Math.sin(x * 3.13));
-      const buildingHeight = 125 + noise * 170;
+      const buildingHeight = 125 + Math.abs(Math.sin(x * 3.13)) * 170;
       ctx.fillStyle = x % 2 ? "#11183a" : "#161c48";
       ctx.fillRect(x, height - buildingHeight, 45, buildingHeight);
       ctx.fillStyle = x % 4 ? "rgba(65,246,255,.52)" : "rgba(167,107,255,.64)";
@@ -67,11 +70,8 @@ export class LevelBackground {
         if (Math.cos(x * 0.15 + row) > 0.2) ctx.fillRect(x + 28, y, 4, 8);
       }
     }
-
     const horizon = height - 46;
-    ctx.save();
     ctx.strokeStyle = "rgba(65,246,255,.26)";
-    ctx.lineWidth = 1;
     for (let i = 0; i <= 12; i += 1) {
       const y = horizon + this.gridOffset + i * i * 2.6;
       ctx.beginPath();
@@ -85,7 +85,6 @@ export class LevelBackground {
       ctx.lineTo(width / 2 + i * 75, height);
       ctx.stroke();
     }
-    ctx.restore();
   }
 
   renderGeneric(ctx) {
@@ -129,13 +128,6 @@ export class LevelBackground {
     ctx.fillStyle = "#ff85b4";
     ctx.font = "700 12px Orbitron, sans-serif";
     ctx.fillText("NIGHT//SHIFT", adX + 8, 151);
-    ctx.strokeStyle = "rgba(255,70,125,.14)";
-    for (let y = height - 70; y < height; y += 17) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
   }
 
   renderQuantum(ctx) {
@@ -150,7 +142,6 @@ export class LevelBackground {
       const x = 95 + i * 155 + Math.sin(this.time * 0.5 + i) * 18;
       const y = 120 + (i % 3) * 82 + Math.cos(this.time + i) * 12;
       ctx.strokeStyle = i % 2 ? "rgba(65,246,255,.32)" : "rgba(167,107,255,.38)";
-      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(x, y, 35 + Math.sin(this.time + i) * 6, 12, this.time * 0.3 + i, 0, Math.PI * 2);
       ctx.stroke();
@@ -181,7 +172,6 @@ export class LevelBackground {
       }
     }
     ctx.strokeStyle = "rgba(125,215,255,.44)";
-    ctx.lineWidth = 1;
     for (const drop of this.rain) {
       ctx.beginPath();
       ctx.moveTo(drop.x, drop.y);
@@ -196,6 +186,50 @@ export class LevelBackground {
     if (this.lightningFlash > 0) {
       ctx.fillStyle = `rgba(224,220,255,${this.lightningFlash * 1.8})`;
       ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  renderCore(ctx) {
+    const { width, height } = this;
+    const sky = ctx.createRadialGradient(width / 2, height * 0.43, 35, width / 2, height * 0.43, 520);
+    sky.addColorStop(0, "#54194e");
+    sky.addColorStop(0.35, "#241038");
+    sky.addColorStop(1, "#080817");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+    const cx = width / 2;
+    const cy = height * 0.43;
+    for (let ring = 0; ring < 4; ring += 1) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(this.time * (ring % 2 ? -0.22 : 0.18));
+      ctx.strokeStyle = ring % 2 ? "rgba(255,67,118,.5)" : "rgba(167,107,255,.62)";
+      ctx.lineWidth = ring === 0 ? 4 : 2;
+      ctx.shadowColor = ring % 2 ? "#ff456b" : "#a76bff";
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 95 + ring * 35, 29 + ring * 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const reactor = ctx.createRadialGradient(cx, cy, 5, cx, cy, 62);
+    reactor.addColorStop(0, "#fff2ff");
+    reactor.addColorStop(0.18, "#ff5fcb");
+    reactor.addColorStop(0.6, "#a334ff");
+    reactor.addColorStop(1, "rgba(164,52,255,0)");
+    ctx.fillStyle = reactor;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,71,122,.16)";
+    ctx.fillRect(0, height - 52, width, 52);
+    if (this.energyWave > 0) {
+      const progress = 1 - this.energyWave / 1.8;
+      ctx.strokeStyle = `rgba(255,113,225,${this.energyWave / 2})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 70 + progress * 520, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 }

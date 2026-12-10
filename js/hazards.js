@@ -1,6 +1,5 @@
 export class LaserBarriers {
   constructor(width, height, moving = false) {
-    this.width = width;
     this.height = height;
     this.moving = moving;
     this.elapsed = 0;
@@ -13,14 +12,13 @@ export class LaserBarriers {
 
   update(delta) {
     this.elapsed += delta;
-    if (this.moving) {
-      this.zones.forEach((zone, index) => {
-        const base = this.baseZones[index];
-        const shift = Math.sin(this.elapsed * 0.7 + index * 2) * 55;
-        zone.left = base.left + shift;
-        zone.right = base.right + shift;
-      });
-    }
+    if (!this.moving) return;
+    this.zones.forEach((zone, index) => {
+      const base = this.baseZones[index];
+      const shift = Math.sin(this.elapsed * 0.7 + index * 2) * 55;
+      zone.left = base.left + shift;
+      zone.right = base.right + shift;
+    });
   }
 
   get active() {
@@ -82,24 +80,24 @@ export class QuantumMechanics {
           this.teleportCooldown = 4.5;
         }
       }
-    } else {
-      this.teleportCooldown -= delta;
-      if (this.teleportCooldown <= 0) {
-        const candidates = field.active.filter((orb) => orb.y > 105 && orb.y < player.y - 115 && !orb.teleportWarning);
-        const orb = candidates[Math.floor(Math.random() * candidates.length)];
-        if (orb) {
-          orb.teleportWarning = true;
-          this.pendingTeleport = {
-            orb,
-            activationId: orb.activationId,
-            remaining: 1.1,
-            targetX: 35 + Math.random() * (this.width - 70)
-          };
-        } else {
-          this.teleportCooldown = 1;
-        }
-      }
+      return;
     }
+
+    this.teleportCooldown -= delta;
+    if (this.teleportCooldown > 0) return;
+    const candidates = field.active.filter((orb) => orb.y > 105 && orb.y < player.y - 115 && !orb.teleportWarning);
+    const orb = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!orb) {
+      this.teleportCooldown = 1;
+      return;
+    }
+    orb.teleportWarning = true;
+    this.pendingTeleport = {
+      orb,
+      activationId: orb.activationId,
+      remaining: 1.1,
+      targetX: 35 + Math.random() * (this.width - 70)
+    };
   }
 
   get movementScale() {
@@ -123,12 +121,56 @@ export class StormMechanics {
       background.flashLightning();
     }
     field.speedScale = this.lightningRemaining > 0 ? 1.55 : 1;
-
     this.orbBurstIn -= delta;
     if (this.orbBurstIn <= 0) {
       field.spawn();
       field.spawn();
       this.orbBurstIn = 8;
+    }
+  }
+}
+
+export class CoreMechanics {
+  constructor() {
+    this.overloadIn = 8;
+    this.overloadRemaining = 0;
+    this.shiftIn = 18;
+    this.glitchIn = 22;
+    this.finalRush = false;
+  }
+
+  update(delta, run, field, sequence, background, notify) {
+    this.overloadIn -= delta;
+    this.overloadRemaining = Math.max(0, this.overloadRemaining - delta);
+    if (this.overloadIn <= 0) {
+      this.overloadRemaining = 1.7;
+      this.overloadIn = 12;
+      background.triggerWave();
+      notify("CORE OVERLOAD — ORBS ACCELERATING");
+    }
+    field.speedScale = this.overloadRemaining > 0 ? 1.7 : 1;
+
+    this.shiftIn -= delta;
+    if (this.shiftIn <= 0) {
+      const shifted = [...sequence.sequence.slice(1), sequence.sequence[0]];
+      sequence.setSequence(shifted);
+      this.shiftIn = 23;
+      notify(`SEQUENCE SHIFT — ${shifted.join(" / ").toUpperCase()}`);
+    }
+
+    this.glitchIn -= delta;
+    if (this.glitchIn <= 0) {
+      field.spawn("glitch");
+      field.spawn("glitch");
+      field.spawn("glitch");
+      this.glitchIn = 24;
+      notify("GLITCH ATTACK — THREE RED ORBS");
+    }
+
+    if (!this.finalRush && run.remaining <= 20 && run.remaining > 0) {
+      this.finalRush = true;
+      field.spawnInterval = Math.max(0.2, run.level.spawnRate * 0.55);
+      notify("FINAL ENERGY RUSH — BONUS POINTS ACTIVE");
     }
   }
 }

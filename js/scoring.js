@@ -22,11 +22,11 @@ export class Scoring {
     this.popups = [];
   }
 
-  recordCatch(type, chain, x, y) {
+  recordCatch(type, chain, x, y, bonus = 0) {
     const definition = ORB_TYPES[type];
     if (!definition) throw new Error(`Unknown scored orb type: ${type}`);
     const multiplier = multiplierForChain(chain);
-    const points = definition.points * multiplier;
+    const points = (definition.points + bonus) * multiplier;
     this.attempts += 1;
     this.correctCatches += 1;
     this.score += points;
