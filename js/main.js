@@ -4,6 +4,7 @@ import { Player } from "./player.js";
 import { Controls } from "./controls.js";
 import { OrbField } from "./objects.js";
 import { SequenceLogic, resolveCollisions } from "./collision.js";
+import { Scoring } from "./scoring.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -25,6 +26,7 @@ const gameplay = {
     this.controls = new Controls(game, this.player);
     this.orbs = new OrbField(game.width, game.height);
     this.sequence = new SequenceLogic();
+    this.scoring = new Scoring();
     this.debugHitboxes = false;
     this.controls.enter();
   },
@@ -36,7 +38,16 @@ const gameplay = {
   update(delta) {
     this.player.update(delta, this.controls.getAxis());
     this.orbs.update(delta);
-    resolveCollisions(this.orbs, this.player, this.sequence);
+    this.scoring.update(delta);
+    resolveCollisions(
+      this.orbs,
+      this.player,
+      this.sequence,
+      (orb, result) => {
+        if (result.correct) this.scoring.recordCatch(orb.type, result.chain, orb.x, orb.y);
+        else this.scoring.recordWrongCatch(orb.x, orb.y);
+      }
+    );
   },
   toggleDebug() {
     this.debugHitboxes = !this.debugHitboxes;
@@ -46,6 +57,7 @@ const gameplay = {
     ctx.fillRect(0, 0, game.width, game.height);
     this.orbs.render(ctx);
     this.player.render(ctx);
+    this.scoring.render(ctx);
     if (this.debugHitboxes) {
       ctx.strokeStyle = "#ff5574";
       ctx.strokeRect(
