@@ -1,0 +1,138 @@
+import { ORB_TYPES } from "./objects.js";
+import { multiplierForChain } from "./scoring.js";
+
+const style = `
+  .hud-layer { position:absolute; inset:0; pointer-events:none; }
+  .hud-pause {
+    position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); right:max(16px, env(safe-area-inset-right));
+    min-width:48px; min-height:44px; padding:8px 13px; pointer-events:auto;
+    font:700 12px var(--font-display);
+  }
+  .pause-layer {
+    position:absolute; inset:0; display:grid; place-items:center; padding:20px;
+    background:rgba(4,7,21,.72); backdrop-filter:blur(8px); pointer-events:auto;
+  }
+  .pause-card { width:min(390px,100%); padding:30px; text-align:center; }
+  .pause-card h2 { margin:0 0 20px; font:700 26px var(--font-display); }
+  .pause-card .neon-button { width:100%; min-height:48px; margin:5px 0; font:700 12px var(--font-display); }
+  @media(max-width:600px) {
+    .hud-pause { min-height:50px; min-width:54px; }
+    .pause-card { padding:24px; }
+  }
+`;
+
+function roundedPanel(ctx, x, y, width, height, radius = 12) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.fill();
+  ctx.stroke();
+}
+
+export class HUD {
+  constructor(game, { onPause = () => {}, onResume = () => {} } = {}) {
+    this.game = game;
+    this.layer = game.screenLayer;
+    this.onPause = onPause;
+    this.onResume = onResume;
+    this.paused = false;
+  }
+
+  show() {
+    this.paused = false;
+    this.layer.style.pointerEvents = "none";
+    this.layer.innerHTML = `<style>${style}</style>
+      <div class="hud-layer">
+        <button class="neon-button hud-pause" type="button" aria-label="Pause game">Ⅱ &nbsp; PAUSE</button>
+      </div>`;
+    this.layer.querySelector(".hud-pause").addEventListener("click", () => this.pause());
+  }
+
+  pause() {
+    if (this.paused) return;
+    this.paused = true;
+    this.onPause();
+    this.layer.style.pointerEvents = "auto";
+    this.layer.insertAdjacentHTML("beforeend", `<section class="pause-layer screen-enter">
+      <div class="pause-card glass-panel neon-border">
+        <h2 class="neon-gradient">PAUSED</h2>
+        <button class="neon-button primary-action" data-resume>RESUME</button>
+      </div>
+    </section>`);
+    this.layer.querySelector("[data-resume]").addEventListener("click", () => this.resume());
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.onResume();
+    this.show();
+  }
+
+  hide() {
+    this.layer.replaceChildren();
+    this.layer.style.pointerEvents = "none";
+  }
+
+  render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3 }) {
+    const { width } = this.game;
+    ctx.save();
+    ctx.font = "600 12px Orbitron, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(8,14,34,.84)";
+    ctx.strokeStyle = "rgba(65,246,255,.35)";
+    ctx.lineWidth = 1;
+    roundedPanel(ctx, 22, 18, 184, 60);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#9dafcc";
+    ctx.fillText(level.toUpperCase(), 38, 36);
+    ctx.fillStyle = "#eaf6ff";
+    ctx.font = "700 18px Orbitron, sans-serif";
+    ctx.fillText(String(score).padStart(5, "0"), 38, 59);
+
+    const sequenceWidth = sequence.length * 38 + (sequence.length - 1) * 9 + 32;
+    ctx.fillStyle = "rgba(8,14,34,.84)";
+    ctx.strokeStyle = "rgba(65,246,255,.35)";
+    roundedPanel(ctx, (width - sequenceWidth) / 2, 18, sequenceWidth, 60);
+    sequence.forEach((type, index) => {
+      const x = (width - sequenceWidth) / 2 + 17 + index * 47;
+      const color = ORB_TYPES[type].color;
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = index === pointer ? 1 : 0.32;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = index === pointer ? 15 : 0;
+      ctx.arc(x + 13, 47, index === pointer ? 11 : 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = index === pointer ? "#fff" : "#8fa1bd";
+      ctx.font = "600 10px Orbitron, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(String(index + 1), x + 13, 72);
+    });
+
+    ctx.fillStyle = "rgba(8,14,34,.84)";
+    ctx.strokeStyle = "rgba(65,246,255,.35)";
+    roundedPanel(ctx, width - 196, 18, 174, 60);
+    ctx.textAlign = "left";
+    ctx.fillStyle = timer <= 10 ? "#ff5574" : "#eaf6ff";
+    ctx.font = "700 15px Orbitron, sans-serif";
+    ctx.fillText(`${Math.ceil(timer)}s`, width - 180, 39);
+    ctx.font = "600 12px Orbitron, sans-serif";
+    ctx.fillStyle = "#ff6d9c";
+    ctx.fillText(`${"♥".repeat(Math.max(0, lives))}${"·".repeat(Math.max(0, 3 - lives))}`, width - 180, 62);
+
+    const combo = multiplierForChain(chain);
+    ctx.textAlign = "center";
+    ctx.font = "700 19px Orbitron, sans-serif";
+    ctx.fillStyle = chain ? "#ffd76b" : "#9dafcc";
+    ctx.shadowColor = "#ffd76b";
+    ctx.shadowBlur = chain ? 12 : 0;
+    ctx.fillText(`${chain} CHAIN  ·  x${combo}`, width / 2, this.game.height - 37);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(width / 2 - 86, this.game.height - 21, 172, 4);
+    ctx.fillStyle = "#41f6ff";
+    ctx.fillRect(width / 2 - 86, this.game.height - 21, 172 * ((chain % 5) / 5), 4);
+    ctx.restore();
+  }
+}
