@@ -66,6 +66,8 @@ const gameplay = {
     this.scoring = new Scoring();
     this.debugHitboxes = false;
     this.paused = false;
+    this.tutorialMode = false;
+    this.endScreen = false;
     this.lives = 3;
     this.hitFlash = 0;
     this.shakeTime = 0;
@@ -73,13 +75,19 @@ const gameplay = {
     audio.startMusic(level.id);
     this.hud = new HUD(game, {
       onPause: () => { this.paused = true; audio.pauseMusic(); },
-      onResume: () => { this.paused = false; audio.resumeMusic(); }
+      onResume: () => { this.paused = false; audio.resumeMusic(); },
+      onRestart: () => game.changeState("gameplay", level.id),
+      onMenu: () => game.changeState("menu"),
+      onToggleMusic: () => audio.setMusicEnabled(!audio.musicEnabled),
+      onToggleEffects: () => audio.setEffectsEnabled(!audio.effectsEnabled)
     });
     this.hud.show();
     if (level.id === 1) {
       this.paused = true;
+      this.tutorialMode = true;
       this.hud.tutorial(() => {
         this.paused = false;
+        this.tutorialMode = false;
         this.hud.show();
       });
     }
@@ -186,6 +194,7 @@ const gameplay = {
     audio.pauseMusic();
     this.effects.glitch();
     this.paused = true;
+    this.endScreen = true;
     this.hud.gameOver({
       score: this.scoring.score,
       onRetry: () => game.changeState("gameplay", this.levelRun.level.id),
@@ -198,6 +207,7 @@ const gameplay = {
     audio.pauseMusic();
     this.effects.launchFireworks(this.levelRun.level.id === 5 ? 7 : 4);
     this.paused = true;
+    this.endScreen = true;
     const level = this.levelRun.level;
     this.hud.levelComplete({
       level,
@@ -209,6 +219,11 @@ const gameplay = {
   },
   toggleDebug() {
     this.debugHitboxes = !this.debugHitboxes;
+  },
+  togglePause() {
+    if (this.tutorialMode || this.endScreen) return;
+    if (this.paused) this.hud.resume();
+    else this.hud.pause();
   },
   render(ctx) {
     ctx.save();

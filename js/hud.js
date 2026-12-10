@@ -34,11 +34,22 @@ function roundedPanel(ctx, x, y, width, height, radius = 12) {
 }
 
 export class HUD {
-  constructor(game, { onPause = () => {}, onResume = () => {} } = {}) {
+  constructor(game, {
+    onPause = () => {},
+    onResume = () => {},
+    onRestart = () => {},
+    onMenu = () => {},
+    onToggleMusic = () => {},
+    onToggleEffects = () => {}
+  } = {}) {
     this.game = game;
     this.layer = game.screenLayer;
     this.onPause = onPause;
     this.onResume = onResume;
+    this.onRestart = onRestart;
+    this.onMenu = onMenu;
+    this.onToggleMusic = onToggleMusic;
+    this.onToggleEffects = onToggleEffects;
     this.paused = false;
     this.notification = "";
     this.notificationAge = 0;
@@ -58,14 +69,41 @@ export class HUD {
     if (this.paused) return;
     this.paused = true;
     this.onPause();
+    this.renderPause();
+  }
+
+  renderPause() {
     this.layer.style.pointerEvents = "auto";
-    this.layer.insertAdjacentHTML("beforeend", `<section class="pause-layer screen-enter">
+    this.layer.innerHTML = `<style>${style}</style>
+      <section class="pause-layer screen-enter">
       <div class="pause-card glass-panel neon-border">
         <h2 class="neon-gradient">PAUSED</h2>
         <button class="neon-button primary-action" data-resume>RESUME</button>
+        <button class="neon-button" data-restart>RESTART LEVEL</button>
+        <button class="neon-button" data-settings>SETTINGS</button>
+        <button class="neon-button" data-menu>MAIN MENU</button>
       </div>
-    </section>`);
+    </section>`;
     this.layer.querySelector("[data-resume]").addEventListener("click", () => this.resume());
+    this.layer.querySelector("[data-restart]").addEventListener("click", this.onRestart);
+    this.layer.querySelector("[data-settings]").addEventListener("click", () => this.openPauseSettings());
+    this.layer.querySelector("[data-menu]").addEventListener("click", this.onMenu);
+  }
+
+  openPauseSettings() {
+    this.layer.innerHTML = `<style>${style}</style>
+      <section class="pause-layer screen-enter">
+        <div class="pause-card glass-panel neon-border">
+          <div class="menu-kicker">Local preferences</div>
+          <h2 class="neon-gradient">SETTINGS</h2>
+          <button class="neon-button" data-music>TOGGLE MUSIC</button>
+          <button class="neon-button" data-effects>TOGGLE EFFECTS</button>
+          <button class="neon-button primary-action" data-back>BACK TO PAUSE</button>
+        </div>
+      </section>`;
+    this.layer.querySelector("[data-music]").addEventListener("click", this.onToggleMusic);
+    this.layer.querySelector("[data-effects]").addEventListener("click", this.onToggleEffects);
+    this.layer.querySelector("[data-back]").addEventListener("click", () => this.renderPause());
   }
 
   resume() {
