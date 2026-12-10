@@ -153,6 +153,94 @@ export class Menu {
     </section>`;
   }
 
+  showSettings(settings, onChange, onBack = () => this.show()) {
+    this.layer.style.pointerEvents = "auto";
+    this.layer.innerHTML = `<style>${menuStyles}
+      .settings-screen { position:absolute; inset:0; display:grid; place-items:center; padding:20px; pointer-events:auto; }
+      .settings-card { width:min(580px,100%); max-height:calc(100% - 24px); overflow:auto; padding:28px 34px; }
+      .settings-card h2 { margin:8px 0 20px; font:700 30px var(--font-display); }
+      .setting-row { display:grid; grid-template-columns:1fr minmax(140px,220px); align-items:center; gap:14px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.07); color:var(--muted); font-size:17px; }
+      .setting-row input[type=range],.setting-row select { width:100%; accent-color:var(--cyan); }
+      .setting-row input[type=checkbox] { width:22px; height:22px; accent-color:var(--cyan); justify-self:end; }
+      .settings-actions { display:flex; gap:10px; margin-top:20px; }
+      .settings-actions .neon-button { min-height:46px; flex:1; padding:8px; font:700 11px var(--font-display); }
+      @media(max-width:540px) { .settings-card { padding:24px 20px; } .setting-row { grid-template-columns:1fr 130px; font-size:15px; } }
+    </style>
+    <section class="settings-screen screen-enter" aria-label="Settings">
+      <div class="settings-card glass-panel neon-border">
+        <div class="menu-kicker">Tune your interface</div>
+        <h2 class="neon-gradient">SETTINGS</h2>
+        <label class="setting-row">Music volume <input data-setting="musicVolume" type="range" min="0" max="1" step="0.01" value="${settings.musicVolume}"></label>
+        <label class="setting-row">Effects volume <input data-setting="effectsVolume" type="range" min="0" max="1" step="0.01" value="${settings.effectsVolume}"></label>
+        <label class="setting-row">Music <input data-setting="musicEnabled" type="checkbox" ${settings.musicEnabled ? "checked" : ""}></label>
+        <label class="setting-row">Sound effects <input data-setting="effectsEnabled" type="checkbox" ${settings.effectsEnabled ? "checked" : ""}></label>
+        <label class="setting-row">Fullscreen <input data-setting="fullscreen" type="checkbox" ${settings.fullscreen ? "checked" : ""}></label>
+        <label class="setting-row">Graphics quality
+          <select data-setting="graphicsQuality">
+            <option value="low" ${settings.graphicsQuality === "low" ? "selected" : ""}>Low</option>
+            <option value="medium" ${settings.graphicsQuality === "medium" ? "selected" : ""}>Medium</option>
+            <option value="high" ${settings.graphicsQuality === "high" ? "selected" : ""}>High</option>
+          </select>
+        </label>
+        <label class="setting-row">Control sensitivity
+          <input data-setting="controlSensitivity" type="range" min="0.5" max="1.5" step="0.05" value="${settings.controlSensitivity}">
+        </label>
+        <div class="settings-actions">
+          <button class="neon-button" data-settings-back>BACK</button>
+          <button class="neon-button primary-action" data-settings-howto>CONTROLS</button>
+        </div>
+      </div>
+    </section>`;
+    this.layer.querySelectorAll("[data-setting]").forEach((input) => {
+      const eventName = input.type === "range" ? "input" : "change";
+      input.addEventListener(eventName, () => {
+        const value = input.type === "checkbox"
+          ? input.checked
+          : input.type === "range"
+            ? Number(input.value)
+            : input.value;
+        onChange({ [input.dataset.setting]: value });
+      });
+    });
+    this.layer.querySelector("[data-settings-back]").addEventListener("click", onBack);
+    this.layer.querySelector("[data-settings-howto]").addEventListener("click", () =>
+      this.showHowToPlay(() => this.showSettings(settings, onChange, onBack))
+    );
+  }
+
+  showHowToPlay(onBack = () => this.show()) {
+    this.layer.style.pointerEvents = "auto";
+    this.layer.innerHTML = `<style>${menuStyles}
+      .howto-screen { position:absolute; inset:0; display:grid; place-items:center; padding:20px; pointer-events:auto; }
+      .howto-card { width:min(760px,100%); max-height:calc(100% - 24px); overflow:auto; padding:30px; }
+      .howto-card h2 { margin:8px 0 18px; font:700 30px var(--font-display); }
+      .howto-card h3 { margin:16px 0 4px; color:var(--cyan); font:600 16px var(--font-display); }
+      .howto-card p { margin:4px 0; color:var(--muted); font-size:18px; line-height:1.35; }
+      .howto-columns { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
+      @media(max-width:600px) { .howto-card { padding:22px; } .howto-columns { grid-template-columns:1fr; } }
+    </style>
+    <section class="howto-screen screen-enter" aria-label="How to play">
+      <div class="howto-card glass-panel neon-border">
+        <div class="menu-kicker">Field manual</div>
+        <h2 class="neon-gradient">HOW TO PLAY</h2>
+        <div class="howto-columns">
+          <div>
+            <h3>Move</h3><p>Use A / D or the arrow keys. On touch screens, drag left and right; mouse position also guides the catcher.</p>
+            <h3>Read the sequence</h3><p>Catch the orb highlighted in the sequence bar, in order. Catching the wrong color breaks your chain; missing its required orb costs a life.</p>
+            <h3>Build your chain</h3><p>Correct catches extend the chain. Multipliers: x1 for 1–4, x2 for 5–9, x3 for 10–14, x4 for 15–19, and x5 from 20.</p>
+          </div>
+          <div>
+            <h3>Watch for hazards</h3><p>Red glitch orbs are dangerous. Avoid them. A hit breaks the chain and drains a life; three lives are available each level.</p>
+            <h3>Use power-ups</h3><p>Time Freeze pauses falling hazards. Magnet Catch widens your platform. Double Score boosts points. Shield absorbs a penalty. Energy Boost restores movement energy.</p>
+            <h3>Complete objectives</h3><p>Reach the level's score, catch, chain, and special goals before time runs out. The pause button or Escape safely freezes the action.</p>
+          </div>
+        </div>
+        <button class="neon-button primary-action" data-back>BACK</button>
+      </div>
+    </section>`;
+    this.layer.querySelector("[data-back]").addEventListener("click", onBack);
+  }
+
   update(delta) {
     for (const particle of this.particles) {
       particle.y += particle.speed * delta;

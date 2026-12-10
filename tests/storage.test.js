@@ -32,3 +32,10 @@ test("run scores persist even when a level is not completed", () => {
   assert.equal(store.getLevelProgress()[2].bestScore, 450);
   assert.equal(store.getLevelProgress()[2].unlocked, false);
 });
+
+test("settings validation rejects unsupported quality and out-of-range controls", () => {
+  const store = new GameStorage(new MemoryStorage());
+  assert.throws(() => store.saveSettings({ graphicsQuality: "ultra" }), RangeError);
+  assert.throws(() => store.saveSettings({ controlSensitivity: 2 }), RangeError);
+  assert.equal(store.getSettings().graphicsQuality, "medium");
+});

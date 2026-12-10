@@ -44,8 +44,7 @@ export class HUD {
     onResume = () => {},
     onRestart = () => {},
     onMenu = () => {},
-    onToggleMusic = () => {},
-    onToggleEffects = () => {}
+    onSettings = () => {}
   } = {}) {
     this.game = game;
     this.layer = game.screenLayer;
@@ -53,8 +52,7 @@ export class HUD {
     this.onResume = onResume;
     this.onRestart = onRestart;
     this.onMenu = onMenu;
-    this.onToggleMusic = onToggleMusic;
-    this.onToggleEffects = onToggleEffects;
+    this.onSettings = onSettings;
     this.paused = false;
     this.notification = "";
     this.notificationAge = 0;
@@ -96,19 +94,7 @@ export class HUD {
   }
 
   openPauseSettings() {
-    this.layer.innerHTML = `<style>${style}</style>
-      <section class="pause-layer screen-enter">
-        <div class="pause-card glass-panel neon-border">
-          <div class="menu-kicker">Local preferences</div>
-          <h2 class="neon-gradient">SETTINGS</h2>
-          <button class="neon-button" data-music>TOGGLE MUSIC</button>
-          <button class="neon-button" data-effects>TOGGLE EFFECTS</button>
-          <button class="neon-button primary-action" data-back>BACK TO PAUSE</button>
-        </div>
-      </section>`;
-    this.layer.querySelector("[data-music]").addEventListener("click", this.onToggleMusic);
-    this.layer.querySelector("[data-effects]").addEventListener("click", this.onToggleEffects);
-    this.layer.querySelector("[data-back]").addEventListener("click", () => this.renderPause());
+    this.onSettings();
   }
 
   resume() {

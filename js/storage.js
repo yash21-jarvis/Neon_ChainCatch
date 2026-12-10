@@ -104,6 +104,22 @@ export class GameStorage {
 
   saveSettings(settings) {
     const data = this.read();
+    const allowed = new Set(Object.keys(DEFAULT_SETTINGS));
+    for (const [key, value] of Object.entries(settings)) {
+      if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
+      if (key === "graphicsQuality" && !["low", "medium", "high"].includes(value)) {
+        throw new RangeError("Graphics quality must be low, medium, or high");
+      }
+      if (key === "controlSensitivity" && (!Number.isFinite(value) || value < 0.5 || value > 1.5)) {
+        throw new RangeError("Control sensitivity must be between 0.5 and 1.5");
+      }
+      if (key.endsWith("Volume") && (!Number.isFinite(value) || value < 0 || value > 1)) {
+        throw new RangeError(`${key} must be between 0 and 1`);
+      }
+      if (["musicEnabled", "effectsEnabled", "fullscreen"].includes(key) && typeof value !== "boolean") {
+        throw new TypeError(`${key} must be a boolean`);
+      }
+    }
     data.settings = { ...data.settings, ...settings };
     this.write(data);
     return data.settings;

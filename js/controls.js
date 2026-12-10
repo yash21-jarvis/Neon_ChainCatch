@@ -3,6 +3,7 @@ export class Controls {
     this.game = game;
     this.player = player;
     this.sensitivity = sensitivity;
+    this.player.sensitivity = sensitivity;
     this.keys = new Set();
     this.pointerId = null;
     this.handleKeyDown = this.handleKeyDown.bind(this);

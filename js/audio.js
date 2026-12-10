@@ -28,6 +28,8 @@ export class AudioSystem {
     this.musicTimer = null;
     this.musicLevel = 1;
     this.musicBeat = 0;
+    this.musicRequested = false;
+    this.musicPaused = false;
   }
 
   ensureContext() {
@@ -87,6 +89,8 @@ export class AudioSystem {
 
   startMusic(level = 1) {
     this.musicLevel = level;
+    this.musicRequested = true;
+    this.musicPaused = false;
     if (!this.musicEnabled || this.musicTimer) return;
     this.ensureContext();
     this.musicTimer = window.setInterval(() => {
@@ -103,6 +107,11 @@ export class AudioSystem {
   }
 
   pauseMusic() {
+    this.musicPaused = true;
+    this.clearMusicTimer();
+  }
+
+  clearMusicTimer() {
     if (this.musicTimer) {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
@@ -110,18 +119,21 @@ export class AudioSystem {
   }
 
   resumeMusic() {
-    this.startMusic(this.musicLevel);
+    this.musicPaused = false;
+    if (this.musicRequested && this.musicEnabled) this.startMusic(this.musicLevel);
   }
 
   stopMusic() {
-    this.pauseMusic();
+    this.clearMusicTimer();
+    this.musicPaused = false;
+    this.musicRequested = false;
     this.musicBeat = 0;
   }
 
   setMusicEnabled(enabled) {
     this.musicEnabled = Boolean(enabled);
-    if (this.musicEnabled) this.startMusic(this.musicLevel);
-    else this.pauseMusic();
+    if (!this.musicEnabled) this.clearMusicTimer();
+    else if (this.musicRequested && !this.musicPaused) this.startMusic(this.musicLevel);
   }
 
   setEffectsEnabled(enabled) {

@@ -21,6 +21,11 @@ const game = new Game(
 );
 const audio = new AudioSystem();
 const storage = new GameStorage();
+const initialSettings = storage.getSettings();
+audio.musicEnabled = initialSettings.musicEnabled;
+audio.effectsEnabled = initialSettings.effectsEnabled;
+audio.setMusicVolume(initialSettings.musicVolume);
+audio.setEffectsVolume(initialSettings.effectsVolume);
 
 const menu = new Menu(game, {
   getStats: () => ({
@@ -33,10 +38,11 @@ const menu = new Menu(game, {
     if (action === "levels") return menu.showLevelSelect(LEVELS, storage.getLevelProgress());
     if (action === "select-level") return game.changeState("gameplay", levelId);
     if (action === "back") return menu.show();
+    if (action === "settings") return menu.showSettings(storage.getSettings(), applySettings);
+    if (action === "howto") return menu.showHowToPlay();
     if (action === "sound") {
       const enabled = !audio.effectsEnabled || !audio.musicEnabled;
-      audio.setMusicEnabled(enabled);
-      audio.setEffectsEnabled(enabled);
+      applySettings({ musicEnabled: enabled, effectsEnabled: enabled });
       return menu.show();
     }
     menu.layer.querySelector(".menu-subtitle").textContent =
@@ -48,10 +54,11 @@ const gameplay = {
   enter(levelId = 1) {
     this.player = new Player(game);
     this.background = new LevelBackground(game.width, game.height);
-    this.background.setQuality("medium");
+    const settings = storage.getSettings();
+    this.background.setQuality(settings.graphicsQuality);
     this.effects = new VisualEffects(game.width, game.height);
-    this.effects.setQuality("medium");
-    this.controls = new Controls(game, this.player);
+    this.effects.setQuality(settings.graphicsQuality);
+    this.controls = new Controls(game, this.player, { sensitivity: settings.controlSensitivity });
     this.orbs = new OrbField(game.width, game.height);
     this.levelRun = new LevelRun(levelId);
     const level = this.levelRun.level;
@@ -86,8 +93,11 @@ const gameplay = {
       onResume: () => { this.paused = false; audio.resumeMusic(); },
       onRestart: () => game.changeState("gameplay", level.id),
       onMenu: () => game.changeState("menu"),
-      onToggleMusic: () => audio.setMusicEnabled(!audio.musicEnabled),
-      onToggleEffects: () => audio.setEffectsEnabled(!audio.effectsEnabled)
+      onSettings: () => menu.showSettings(
+        storage.getSettings(),
+        applySettings,
+        () => this.hud.renderPause()
+      )
     });
     this.hud.show();
     if (level.id === 1) {
@@ -301,6 +311,34 @@ const gameplay = {
     });
   }
 };
+
+function applySettings(changes) {
+  const settings = storage.saveSettings(changes);
+  audio.setMusicEnabled(settings.musicEnabled);
+  audio.setEffectsEnabled(settings.effectsEnabled);
+  audio.setMusicVolume(settings.musicVolume);
+  audio.setEffectsVolume(settings.effectsVolume);
+  if (gameplay.controls) gameplay.controls.player.sensitivity = settings.controlSensitivity;
+  gameplay.background?.setQuality(settings.graphicsQuality);
+  gameplay.effects?.setQuality(settings.graphicsQuality);
+
+  if (settings.fullscreen && !document.fullscreenElement) {
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch((error) => {
+        console.error("Could not enter fullscreen:", error);
+        storage.saveSettings({ fullscreen: false });
+        const checkbox = game.screenLayer.querySelector('[data-setting="fullscreen"]');
+        if (checkbox) checkbox.checked = false;
+      });
+    } else {
+      console.error("Fullscreen is not supported by this browser");
+      storage.saveSettings({ fullscreen: false });
+    }
+  } else if (!settings.fullscreen && document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch((error) => console.error("Could not exit fullscreen:", error));
+  }
+  return settings;
+}
 
 game.addState("menu", menu);
 game.addState("gameplay", gameplay);
