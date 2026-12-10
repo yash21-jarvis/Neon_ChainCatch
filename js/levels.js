@@ -8,6 +8,7 @@ export const LEVELS = Object.freeze([
     spawnRate: 1.35,
     sequence: ["cyan", "purple", "blue"],
     objectives: { catches: 10, score: 150, chain: 5 },
+    powerups: [{ type: "shield", at: 12 }, { type: "timeFreeze", at: 33 }],
     hazards: [],
     background: "training",
     mechanics: ["tutorial"]
@@ -21,6 +22,7 @@ export const LEVELS = Object.freeze([
     spawnRate: 1.05,
     sequence: ["cyan", "purple", "blue", "cyan"],
     objectives: { catches: 15, score: 300, chain: 7, maxGlitchPenalties: 2 },
+    powerups: [{ type: "doubleScore", at: 18 }, { type: "magnetCatch", at: 40 }, { type: "shield", at: 62 }],
     hazards: ["lasers"],
     background: "chaos",
     mechanics: ["gradual-speed", "moving-ads", "glitch-orbs"]
@@ -34,6 +36,7 @@ export const LEVELS = Object.freeze([
     spawnRate: 0.88,
     sequence: ["purple", "cyan", "blue", "golden"],
     objectives: { catches: 20, score: 500, chain: 10, golden: 3 },
+    powerups: [{ type: "energyBoost", at: 16 }, { type: "magnetCatch", at: 36 }, { type: "doubleScore", at: 58 }, { type: "shield", at: 78 }],
     hazards: ["portals"],
     background: "quantum",
     mechanics: ["teleport-warning", "movement-energy"]
@@ -47,6 +50,7 @@ export const LEVELS = Object.freeze([
     spawnRate: 0.68,
     sequence: ["cyan", "blue", "purple", "golden", "blue"],
     objectives: { catches: 25, score: 750, chain: 12, survive: true },
+    powerups: [{ type: "timeFreeze", at: 18 }, { type: "energyBoost", at: 40 }, { type: "doubleScore", at: 58 }, { type: "shield", at: 75 }],
     hazards: ["moving-lasers", "lightning"],
     background: "storm",
     mechanics: ["rain", "speed-surges", "random-patterns"]
@@ -60,6 +64,7 @@ export const LEVELS = Object.freeze([
     spawnRate: 0.65,
     sequence: ["cyan", "purple", "blue", "golden", "purple"],
     objectives: { catches: 30, score: 1000, chain: 15, golden: 5 },
+    powerups: [{ type: "shield", at: 12 }, { type: "energyBoost", at: 30 }, { type: "magnetCatch", at: 48 }, { type: "doubleScore", at: 70 }, { type: "timeFreeze", at: 88 }],
     hazards: ["core-waves", "glitch-groups"],
     background: "core",
     mechanics: ["core-overload", "sequence-shift", "glitch-attack", "energy-rush"]

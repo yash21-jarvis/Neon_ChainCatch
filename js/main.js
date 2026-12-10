@@ -7,9 +7,9 @@ import { SequenceLogic, resolveCollisions } from "./collision.js";
 import { Scoring } from "./scoring.js";
 import { HUD } from "./hud.js";
 import { LevelRun } from "./levels.js";
-import { ORB_TYPES } from "./objects.js";
 import { LevelBackground } from "./environment.js";
 import { LaserBarriers, QuantumMechanics, StormMechanics, CoreMechanics } from "./hazards.js";
+import { PowerUps } from "./powerups.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -33,6 +33,7 @@ const gameplay = {
     this.orbs = new OrbField(game.width, game.height);
     this.levelRun = new LevelRun(levelId);
     const level = this.levelRun.level;
+    this.powerups = new PowerUps(level.powerups);
     this.orbs.configure({
       spawnInterval: level.spawnRate,
       fallSpeed: level.fallSpeed,
@@ -70,67 +71,83 @@ const gameplay = {
   exit() {
     this.controls?.exit();
     this.orbs?.clear();
+    this.powerups?.clear();
     this.hud?.hide();
   },
   update(delta) {
     if (this.paused) return;
     this.hitFlash = Math.max(0, this.hitFlash - delta);
     this.shakeTime = Math.max(0, this.shakeTime - delta);
-    this.background.update(delta);
+    this.powerups.updateEffects(delta);
     this.hud.update(delta);
-    this.hazards?.update(delta);
-    this.storm?.update(delta, this.orbs, this.background);
-    if (this.levelRun.level.id === 2) {
-      this.orbs.speedScale = 1 + Math.min(0.45, this.levelRun.elapsed * 0.004);
-    }
     const axis = this.controls.getAxis();
+    this.player.width = this.powerups.isActive("magnetCatch") ? 186 : 124;
     this.quantum?.update(delta, this.player, axis, this.orbs);
-    this.player.update(delta, axis, this.quantum?.movementScale ?? 1);
-    this.hazards?.resolvePlayer(this.player);
-    this.orbs.update(delta);
+    const movementBoost = this.powerups.isActive("energyBoost") ? 1.2 : 1;
+    this.player.update(delta, axis, (this.quantum?.movementScale ?? 1) * movementBoost);
+    if (!this.powerups.isActive("timeFreeze")) {
+      this.powerups.updateDrops(delta, this.levelRun.elapsed, this.player, (type) => {
+        if (type === "energyBoost" && this.quantum) this.quantum.energy = 100;
+      });
+    }
+    const frozen = this.powerups.isActive("timeFreeze");
     this.scoring.update(delta);
-    this.levelRun.update(delta);
-    this.core?.update(
-      delta,
-      this.levelRun,
-      this.orbs,
-      this.sequence,
-      this.background,
-      (message) => this.hud.notify(message)
-    );
-    resolveCollisions(
-      this.orbs,
-      this.player,
-      this.sequence,
-      (orb, result) => {
-        if (result.correct) {
-          const scored = this.scoring.recordCatch(
-            orb.type,
-            result.chain,
-            orb.x,
-            orb.y,
-            this.core?.finalRush ? 10 : 0
-          );
-          this.levelRun.recordCatch(orb.type, scored.points, result.chain);
-        }
-        else {
-          this.scoring.recordWrongCatch(orb.x, orb.y);
-          if (orb.type !== "glitch") this.applyPenalty(false);
-        }
-        if (orb.type === "glitch") this.applyPenalty(true);
-      },
-      (_orb, requiredMiss) => {
-        if (requiredMiss) this.applyPenalty(false);
+    if (!frozen) {
+      this.background.update(delta);
+      this.hazards?.update(delta);
+      this.storm?.update(delta, this.orbs, this.background);
+      if (this.levelRun.level.id === 2) {
+        this.orbs.speedScale = 1 + Math.min(0.45, this.levelRun.elapsed * 0.004);
       }
-    );
-    const status = this.levelRun.evaluate(this.lives);
-    if (status === "won") this.showLevelComplete();
-    else if (status === "lost") this.showGameOver();
-    if (this.lives <= 0) this.showGameOver();
+      this.hazards?.resolvePlayer(this.player);
+      this.orbs.update(delta);
+      this.levelRun.update(delta);
+      this.core?.update(
+        delta,
+        this.levelRun,
+        this.orbs,
+        this.sequence,
+        this.background,
+        (message) => this.hud.notify(message)
+      );
+      resolveCollisions(
+        this.orbs,
+        this.player,
+        this.sequence,
+        (orb, result) => {
+          if (result.correct) {
+            const scored = this.scoring.recordCatch(
+              orb.type,
+              result.chain,
+              orb.x,
+              orb.y,
+              this.core?.finalRush ? 10 : 0,
+              this.powerups.isActive("doubleScore") ? 2 : 1
+            );
+            this.levelRun.recordCatch(orb.type, scored.points, result.chain);
+          } else {
+            this.scoring.recordWrongCatch(orb.x, orb.y);
+            if (orb.type !== "glitch") this.applyPenalty(false);
+          }
+          if (orb.type === "glitch") this.applyPenalty(true);
+        },
+        (_orb, requiredMiss) => {
+          if (requiredMiss) this.applyPenalty(false);
+        }
+      );
+      const status = this.levelRun.evaluate(this.lives);
+      if (status === "won") this.showLevelComplete();
+      else if (status === "lost") this.showGameOver();
+      if (this.lives <= 0) this.showGameOver();
+    }
   },
   applyPenalty(glitch) {
-    this.lives = Math.max(0, this.lives - 1);
     if (glitch) this.levelRun.recordGlitchPenalty();
+    if (this.powerups.consumeShield()) {
+      this.hitFlash = 0.12;
+      return;
+    }
+    this.lives = Math.max(0, this.lives - 1);
     this.hitFlash = 0.22;
     this.shakeTime = 0.28;
     if (this.lives === 0) this.showGameOver();
@@ -167,6 +184,7 @@ const gameplay = {
     this.background.render(ctx, this.levelRun.level);
     this.hazards?.render(ctx);
     this.orbs.render(ctx);
+    this.powerups.render(ctx);
     this.player.render(ctx);
     this.scoring.render(ctx);
     if (this.debugHitboxes) {
@@ -196,7 +214,8 @@ const gameplay = {
       chain: this.sequence.chain,
       timer: this.levelRun.remaining,
       lives: this.lives,
-      energy: this.quantum?.energy
+      energy: this.quantum?.energy,
+      activeEffects: this.powerups.getActiveEffects()
     });
   }
 };

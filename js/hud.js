@@ -141,7 +141,7 @@ export class HUD {
     this.notificationAge = Math.max(0, this.notificationAge - delta);
   }
 
-  render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3, energy }) {
+  render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3, energy, activeEffects = [] }) {
     const { width } = this.game;
     ctx.save();
     ctx.font = "600 12px Orbitron, sans-serif";
@@ -212,6 +212,17 @@ export class HUD {
       ctx.fillStyle = "#a76bff";
       ctx.fillRect(24, this.game.height - 30, 116 * (energy / 100), 5);
     }
+    activeEffects.forEach((effect, index) => {
+      const x = width - 196;
+      const y = 96 + index * 24;
+      ctx.textAlign = "left";
+      ctx.font = "600 10px Orbitron, sans-serif";
+      ctx.fillStyle = effect.color;
+      ctx.shadowColor = effect.color;
+      ctx.shadowBlur = 7;
+      ctx.fillText(`${effect.icon} ${effect.label.toUpperCase()} ${effect.remaining.toFixed(1)}s`, x, y);
+      ctx.shadowBlur = 0;
+    });
     if (this.notificationAge > 0) {
       ctx.globalAlpha = Math.min(1, this.notificationAge);
       ctx.textAlign = "center";
