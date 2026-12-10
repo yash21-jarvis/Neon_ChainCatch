@@ -14,6 +14,11 @@ const style = `
   }
   .pause-card { width:min(390px,100%); padding:30px; text-align:center; }
   .pause-card h2 { margin:0 0 20px; font:700 26px var(--font-display); }
+  .end-stats { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:18px 0; color:var(--muted); font-size:15px; }
+  .end-stats strong { display:block; color:var(--ink); font:700 17px var(--font-display); }
+  .star-rating { margin:10px 0; color:var(--gold); font:700 28px var(--font-display); letter-spacing:.18em; text-shadow:0 0 14px rgba(255,215,107,.8); }
+  .result-kicker { color:var(--cyan); font:600 10px var(--font-display); letter-spacing:.25em; }
+  .victory-screen h2 { font-size:clamp(22px,5vw,34px); }
   .victory-text { animation: core-shutdown 1.8s ease-in-out infinite alternate; }
   @keyframes core-shutdown {
     from { text-shadow: 0 0 12px rgba(255,72,178,.45); transform: scale(.99); }
@@ -112,15 +117,21 @@ export class HUD {
     this.show();
   }
 
-  gameOver({ score, onRetry, onMenu }) {
+  gameOver({ score, highestChain = 0, catches = 0, accuracy = 0, highScore = score, onRetry, onMenu }) {
     this.paused = true;
     this.layer.style.pointerEvents = "auto";
     this.layer.innerHTML = `<style>${style}</style>
-      <section class="pause-layer screen-enter">
+      <section class="pause-layer screen-enter" role="dialog" aria-modal="true" aria-label="Game over">
         <div class="pause-card glass-panel neon-border">
           <div class="menu-kicker">Signal lost</div>
           <h2 style="color:var(--red)">GAME OVER</h2>
-          <p>FINAL SCORE &nbsp; <strong>${score}</strong></p>
+          <div class="end-stats">
+            <span>SCORE<strong>${score}</strong></span>
+            <span>BEST CHAIN<strong>${highestChain}</strong></span>
+            <span>CATCHES<strong>${catches}</strong></span>
+            <span>ACCURACY<strong>${accuracy}%</strong></span>
+            <span>HIGH SCORE<strong>${highScore}</strong></span>
+          </div>
           <button class="neon-button primary-action" data-retry>TRY AGAIN</button>
           <button class="neon-button" data-menu>MAIN MENU</button>
         </div>
@@ -129,22 +140,50 @@ export class HUD {
     this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
   }
 
-  levelComplete({ level, score, onNext, onReplay, onMenu }) {
+  levelComplete({ level, score, highestChain = 0, catches = 0, accuracy = 0, stars = 1, onNext, onReplay, onMenu }) {
     this.paused = true;
-    this.layer.style.pointerEvents = "auto";
-    const final = level.id === 5;
     this.layer.innerHTML = `<style>${style}</style>
-      <section class="pause-layer screen-enter">
+      <section class="pause-layer screen-enter" role="dialog" aria-modal="true" aria-label="Level complete">
         <div class="pause-card glass-panel neon-border">
-          <div class="menu-kicker">${final ? "Reactor shutdown" : "Objective complete"}</div>
-          <h2 class="neon-gradient ${final ? "victory-text" : ""}">${final ? "CYBER CORE DEFEATED" : "LEVEL COMPLETE"}</h2>
-          <p>${level.name} &nbsp; · &nbsp; SCORE ${score}</p>
-          <button class="neon-button primary-action" data-next>${final ? "PLAY AGAIN" : "NEXT LEVEL"}</button>
+          <div class="result-kicker">OBJECTIVE COMPLETE</div>
+          <h2 class="neon-gradient">LEVEL COMPLETE</h2>
+          <p>${level.name}</p>
+          <div class="star-rating" aria-label="${stars} out of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+          <div class="end-stats">
+            <span>FINAL SCORE<strong>${score}</strong></span>
+            <span>HIGHEST CHAIN<strong>${highestChain}</strong></span>
+            <span>TOTAL CATCHES<strong>${catches}</strong></span>
+            <span>ACCURACY<strong>${accuracy}%</strong></span>
+          </div>
+          <button class="neon-button primary-action" data-next>NEXT LEVEL</button>
           <button class="neon-button" data-replay>REPLAY</button>
           <button class="neon-button" data-menu>MAIN MENU</button>
         </div>
       </section>`;
     this.layer.querySelector("[data-next]").addEventListener("click", onNext);
+    this.layer.querySelector("[data-replay]").addEventListener("click", onReplay);
+    this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
+  }
+
+  victory({ score, highestChain, catches, accuracy, rating, onReplay, onMenu }) {
+    this.paused = true;
+    this.layer.style.pointerEvents = "auto";
+    this.layer.innerHTML = `<style>${style}</style>
+      <section class="pause-layer screen-enter victory-screen" role="dialog" aria-modal="true" aria-label="Cyber Core defeated">
+        <div class="pause-card glass-panel neon-border">
+          <div class="result-kicker">REACTOR SHUTDOWN COMPLETE</div>
+          <h2 class="neon-gradient victory-text">NEON CATCH<br>CYBER CORE DEFEATED</h2>
+          <div class="star-rating">${rating}</div>
+          <div class="end-stats">
+            <span>FINAL SCORE<strong>${score}</strong></span>
+            <span>BEST CHAIN<strong>${highestChain}</strong></span>
+            <span>TOTAL CATCHES<strong>${catches}</strong></span>
+            <span>ACCURACY<strong>${accuracy}%</strong></span>
+          </div>
+          <button class="neon-button primary-action" data-replay>PLAY AGAIN</button>
+          <button class="neon-button" data-menu>MAIN MENU</button>
+        </div>
+      </section>`;
     this.layer.querySelector("[data-replay]").addEventListener("click", onReplay);
     this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
   }

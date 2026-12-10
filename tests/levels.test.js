@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getLevel, LevelRun } from "../js/levels.js";
+import { getLevel, LevelRun, starsForRun } from "../js/levels.js";
 
 test("level data is validated and objectives unlock a win", () => {
   const run = new LevelRun(1);
@@ -20,4 +20,11 @@ test("level two fails its glitch objective after three penalties", () => {
   for (let i = 0; i < 3; i += 1) run.recordGlitchPenalty();
   for (let i = 0; i < 15; i += 1) run.recordCatch("cyan", 30, 7);
   assert.equal(run.evaluate(3), "running");
+});
+
+test("completed runs receive one to three stars from score and accuracy", () => {
+  const level = getLevel(1);
+  assert.equal(starsForRun(level, { score: 150, highestChain: 5, accuracy: 60 }), 1);
+  assert.equal(starsForRun(level, { score: 180, highestChain: 5, accuracy: 70 }), 2);
+  assert.equal(starsForRun(level, { score: 230, highestChain: 8, accuracy: 90 }), 3);
 });

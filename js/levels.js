@@ -77,6 +77,14 @@ export function getLevel(id) {
   return level;
 }
 
+export function starsForRun(level, { score, highestChain, accuracy }) {
+  const targetScore = level.objectives.score || 1;
+  const targetChain = level.objectives.chain || 1;
+  if (score >= targetScore * 1.5 && accuracy >= 85) return 3;
+  if (score >= targetScore * 1.15 || accuracy >= 85 || highestChain >= targetChain * 1.5) return 2;
+  return 1;
+}
+
 export class LevelRun {
   constructor(levelId) {
     this.load(levelId);

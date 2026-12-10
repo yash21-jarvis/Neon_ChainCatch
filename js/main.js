@@ -6,7 +6,7 @@ import { OrbField } from "./objects.js";
 import { SequenceLogic, resolveCollisions } from "./collision.js";
 import { Scoring } from "./scoring.js";
 import { HUD } from "./hud.js";
-import { LevelRun } from "./levels.js";
+import { LevelRun, starsForRun } from "./levels.js";
 import { LevelBackground } from "./environment.js";
 import { LaserBarriers, QuantumMechanics, StormMechanics, CoreMechanics } from "./hazards.js";
 import { PowerUps, POWERUP_TYPES } from "./powerups.js";
@@ -197,6 +197,10 @@ const gameplay = {
     this.endScreen = true;
     this.hud.gameOver({
       score: this.scoring.score,
+      highestChain: this.scoring.highestChain,
+      catches: this.scoring.correctCatches,
+      accuracy: this.scoring.accuracy,
+      highScore: this.scoring.bestScore,
       onRetry: () => game.changeState("gameplay", this.levelRun.level.id),
       onMenu: () => game.changeState("menu")
     });
@@ -209,13 +213,29 @@ const gameplay = {
     this.paused = true;
     this.endScreen = true;
     const level = this.levelRun.level;
-    this.hud.levelComplete({
-      level,
-      score: this.scoring.score,
-      onNext: () => game.changeState("gameplay", level.id < 5 ? level.id + 1 : 1),
-      onReplay: () => game.changeState("gameplay", level.id),
-      onMenu: () => game.changeState("menu")
-    });
+    if (level.id === 5) {
+      this.hud.victory({
+        score: this.scoring.score,
+        highestChain: this.scoring.highestChain,
+        catches: this.scoring.correctCatches,
+        accuracy: this.scoring.accuracy,
+        rating: starsForRun(level, this.scoring) === 3 ? "S RANK" : starsForRun(level, this.scoring) === 2 ? "A RANK" : "B RANK",
+        onReplay: () => game.changeState("gameplay", 1),
+        onMenu: () => game.changeState("menu")
+      });
+    } else {
+      this.hud.levelComplete({
+        level,
+        score: this.scoring.score,
+        highestChain: this.scoring.highestChain,
+        catches: this.scoring.correctCatches,
+        accuracy: this.scoring.accuracy,
+        stars: starsForRun(level, this.scoring),
+        onNext: () => game.changeState("gameplay", level.id + 1),
+        onReplay: () => game.changeState("gameplay", level.id),
+        onMenu: () => game.changeState("menu")
+      });
+    }
   },
   toggleDebug() {
     this.debugHitboxes = !this.debugHitboxes;
