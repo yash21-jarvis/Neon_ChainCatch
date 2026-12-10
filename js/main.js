@@ -6,6 +6,8 @@ import { OrbField } from "./objects.js";
 import { SequenceLogic, resolveCollisions } from "./collision.js";
 import { Scoring } from "./scoring.js";
 import { HUD } from "./hud.js";
+import { LevelRun } from "./levels.js";
+import { ORB_TYPES } from "./objects.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -22,11 +24,20 @@ const menu = new Menu(game, {
 });
 
 const gameplay = {
-  enter() {
+  enter(levelId = 1) {
     this.player = new Player(game);
     this.controls = new Controls(game, this.player);
     this.orbs = new OrbField(game.width, game.height);
-    this.sequence = new SequenceLogic();
+    this.levelRun = new LevelRun(levelId);
+    const level = this.levelRun.level;
+    this.orbs.configure({
+      spawnInterval: level.spawnRate,
+      fallSpeed: level.fallSpeed,
+      weights: level.id >= 2
+        ? { cyan: 0.3, purple: 0.25, blue: 0.25, golden: 0.1, glitch: 0.1 }
+        : { cyan: 0.38, purple: 0.28, blue: 0.25, golden: 0.09 }
+    });
+    this.sequence = new SequenceLogic(level.sequence);
     this.scoring = new Scoring();
     this.debugHitboxes = false;
     this.paused = false;
@@ -52,26 +63,34 @@ const gameplay = {
     this.player.update(delta, this.controls.getAxis());
     this.orbs.update(delta);
     this.scoring.update(delta);
+    this.levelRun.update(delta);
     resolveCollisions(
       this.orbs,
       this.player,
       this.sequence,
       (orb, result) => {
-        if (result.correct) this.scoring.recordCatch(orb.type, result.chain, orb.x, orb.y);
+        if (result.correct) {
+          const scored = this.scoring.recordCatch(orb.type, result.chain, orb.x, orb.y);
+          this.levelRun.recordCatch(orb.type, scored.points, result.chain);
+        }
         else {
           this.scoring.recordWrongCatch(orb.x, orb.y);
-          if (orb.type !== "glitch") this.applyPenalty();
+          if (orb.type !== "glitch") this.applyPenalty(false);
         }
-        if (orb.type === "glitch") this.applyPenalty();
+        if (orb.type === "glitch") this.applyPenalty(true);
       },
       (_orb, requiredMiss) => {
-        if (requiredMiss) this.applyPenalty();
+        if (requiredMiss) this.applyPenalty(false);
       }
     );
+    const status = this.levelRun.evaluate(this.lives);
+    if (status === "won") this.showLevelComplete();
+    else if (status === "lost") this.showGameOver();
     if (this.lives <= 0) this.showGameOver();
   },
-  applyPenalty() {
+  applyPenalty(glitch) {
     this.lives = Math.max(0, this.lives - 1);
+    if (glitch) this.levelRun.recordGlitchPenalty();
     this.hitFlash = 0.22;
     this.shakeTime = 0.28;
     if (this.lives === 0) this.showGameOver();
@@ -81,7 +100,19 @@ const gameplay = {
     this.paused = true;
     this.hud.gameOver({
       score: this.scoring.score,
-      onRetry: () => game.changeState("gameplay"),
+      onRetry: () => game.changeState("gameplay", this.levelRun.level.id),
+      onMenu: () => game.changeState("menu")
+    });
+  },
+  showLevelComplete() {
+    if (this.paused) return;
+    this.paused = true;
+    const level = this.levelRun.level;
+    this.hud.levelComplete({
+      level,
+      score: this.scoring.score,
+      onNext: () => game.changeState("gameplay", level.id < 5 ? level.id + 1 : 1),
+      onReplay: () => game.changeState("gameplay", level.id),
       onMenu: () => game.changeState("menu")
     });
   },
@@ -118,11 +149,12 @@ const gameplay = {
       ctx.fillRect(0, 0, game.width, game.height);
     }
     if (!this.hud.paused || this.lives > 0) this.hud.render(ctx, {
+      level: this.levelRun.level.name,
       score: this.scoring.score,
       sequence: this.sequence.sequence,
       pointer: this.sequence.pointer,
       chain: this.sequence.chain,
-      timer: 60,
+      timer: this.levelRun.remaining,
       lives: this.lives
     });
   }

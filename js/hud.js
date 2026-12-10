@@ -84,6 +84,26 @@ export class HUD {
     this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
   }
 
+  levelComplete({ level, score, onNext, onReplay, onMenu }) {
+    this.paused = true;
+    this.layer.style.pointerEvents = "auto";
+    const final = level.id === 5;
+    this.layer.innerHTML = `<style>${style}</style>
+      <section class="pause-layer screen-enter">
+        <div class="pause-card glass-panel neon-border">
+          <div class="menu-kicker">${final ? "Reactor shutdown" : "Objective complete"}</div>
+          <h2 class="neon-gradient">${final ? "CYBER CORE DEFEATED" : "LEVEL COMPLETE"}</h2>
+          <p>${level.name} &nbsp; · &nbsp; SCORE ${score}</p>
+          <button class="neon-button primary-action" data-next>${final ? "PLAY AGAIN" : "NEXT LEVEL"}</button>
+          <button class="neon-button" data-replay>REPLAY</button>
+          <button class="neon-button" data-menu>MAIN MENU</button>
+        </div>
+      </section>`;
+    this.layer.querySelector("[data-next]").addEventListener("click", onNext);
+    this.layer.querySelector("[data-replay]").addEventListener("click", onReplay);
+    this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
+  }
+
   hide() {
     this.layer.replaceChildren();
     this.layer.style.pointerEvents = "none";
