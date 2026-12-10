@@ -1,15 +1,19 @@
 import { Game } from "./game.js";
+import { Menu } from "./menu.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
   document.querySelector("#screen-layer")
 );
 
-game.addState("menu", {
-  render(ctx) {
-    ctx.fillStyle = "#070b1d";
-    ctx.fillRect(0, 0, game.width, game.height);
+const menu = new Menu(game, {
+  onAction(action) {
+    if (action === "sound") return;
+    menu.layer.querySelector(".menu-subtitle").textContent =
+      action === "play" ? "Get ready to catch the sequence..." : `${action.toUpperCase()} — coming online soon`;
   }
 });
+
+game.addState("menu", menu);
 
 game.start();
