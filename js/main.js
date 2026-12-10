@@ -9,7 +9,7 @@ import { HUD } from "./hud.js";
 import { LevelRun } from "./levels.js";
 import { ORB_TYPES } from "./objects.js";
 import { LevelBackground } from "./environment.js";
-import { LaserBarriers, QuantumMechanics } from "./hazards.js";
+import { LaserBarriers, QuantumMechanics, StormMechanics } from "./hazards.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -40,8 +40,11 @@ const gameplay = {
         ? { cyan: 0.3, purple: 0.25, blue: 0.25, golden: 0.1, glitch: 0.1 }
         : { cyan: 0.38, purple: 0.28, blue: 0.25, golden: 0.09 }
     });
-    this.hazards = level.id === 2 ? new LaserBarriers(game.width, game.height) : null;
+    this.hazards = level.id === 2 || level.id === 4
+      ? new LaserBarriers(game.width, game.height, level.id === 4)
+      : null;
     this.quantum = level.id === 3 ? new QuantumMechanics(game.width) : null;
+    this.storm = level.id === 4 ? new StormMechanics() : null;
     this.sequence = new SequenceLogic(level.sequence);
     this.scoring = new Scoring();
     this.debugHitboxes = false;
@@ -74,6 +77,7 @@ const gameplay = {
     this.shakeTime = Math.max(0, this.shakeTime - delta);
     this.background.update(delta);
     this.hazards?.update(delta);
+    this.storm?.update(delta, this.orbs, this.background);
     if (this.levelRun.level.id === 2) {
       this.orbs.speedScale = 1 + Math.min(0.45, this.levelRun.elapsed * 0.004);
     }

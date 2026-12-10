@@ -1,16 +1,26 @@
 export class LaserBarriers {
-  constructor(width, height) {
+  constructor(width, height, moving = false) {
     this.width = width;
     this.height = height;
+    this.moving = moving;
     this.elapsed = 0;
     this.zones = [
       { left: width * 0.29, right: width * 0.37 },
       { left: width * 0.63, right: width * 0.71 }
     ];
+    this.baseZones = this.zones.map((zone) => ({ ...zone }));
   }
 
   update(delta) {
     this.elapsed += delta;
+    if (this.moving) {
+      this.zones.forEach((zone, index) => {
+        const base = this.baseZones[index];
+        const shift = Math.sin(this.elapsed * 0.7 + index * 2) * 55;
+        zone.left = base.left + shift;
+        zone.right = base.right + shift;
+      });
+    }
   }
 
   get active() {
@@ -94,5 +104,31 @@ export class QuantumMechanics {
 
   get movementScale() {
     return this.energy > 0 ? Math.max(0, Math.min(1, this.energy / 35)) : 0;
+  }
+}
+
+export class StormMechanics {
+  constructor() {
+    this.lightningIn = 3.2;
+    this.lightningRemaining = 0;
+    this.orbBurstIn = 6;
+  }
+
+  update(delta, field, background) {
+    this.lightningIn -= delta;
+    this.lightningRemaining = Math.max(0, this.lightningRemaining - delta);
+    if (this.lightningIn <= 0) {
+      this.lightningRemaining = 0.9;
+      this.lightningIn = 7.5;
+      background.flashLightning();
+    }
+    field.speedScale = this.lightningRemaining > 0 ? 1.55 : 1;
+
+    this.orbBurstIn -= delta;
+    if (this.orbBurstIn <= 0) {
+      field.spawn();
+      field.spawn();
+      this.orbBurstIn = 8;
+    }
   }
 }

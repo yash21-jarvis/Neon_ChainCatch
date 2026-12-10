@@ -4,17 +4,37 @@ export class LevelBackground {
     this.height = height;
     this.time = 0;
     this.gridOffset = 0;
+    this.lightningFlash = 0;
+    this.rain = Array.from({ length: 125 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      length: Math.random() * 14 + 8,
+      speed: Math.random() * 260 + 260
+    }));
   }
 
   update(delta) {
     this.time += delta;
     this.gridOffset = (this.gridOffset + delta * 22) % 46;
+    this.lightningFlash = Math.max(0, this.lightningFlash - delta);
+    for (const drop of this.rain) {
+      drop.y += drop.speed * delta;
+      if (drop.y > this.height + drop.length) {
+        drop.y = -drop.length;
+        drop.x = Math.random() * this.width;
+      }
+    }
+  }
+
+  flashLightning() {
+    this.lightningFlash = 0.2;
   }
 
   render(ctx, level) {
     if (level.background === "training") this.renderTraining(ctx);
     else if (level.background === "chaos") this.renderChaos(ctx);
     else if (level.background === "quantum") this.renderQuantum(ctx);
+    else if (level.background === "storm") this.renderStorm(ctx);
     else this.renderGeneric(ctx);
   }
 
@@ -141,5 +161,41 @@ export class LevelBackground {
     ctx.fillStyle = "#ad84ff";
     for (let y = 0; y < height; y += 6) ctx.fillRect(0, y, width, 1);
     ctx.globalAlpha = 1;
+  }
+
+  renderStorm(ctx) {
+    const { width, height } = this;
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, "#120b25");
+    sky.addColorStop(0.7, "#211332");
+    sky.addColorStop(1, "#080b19");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+    for (let x = 0; x < width; x += 65) {
+      const buildingHeight = 130 + Math.abs(Math.sin(x * 0.08)) * 190;
+      ctx.fillStyle = "#141126";
+      ctx.fillRect(x, height - buildingHeight, 57, buildingHeight);
+      ctx.fillStyle = "rgba(178,93,255,.55)";
+      for (let y = height - buildingHeight + 20; y < height - 10; y += 28) {
+        if (Math.sin(y + x * 2) > 0) ctx.fillRect(x + 12, y, 4, 8);
+      }
+    }
+    ctx.strokeStyle = "rgba(125,215,255,.44)";
+    ctx.lineWidth = 1;
+    for (const drop of this.rain) {
+      ctx.beginPath();
+      ctx.moveTo(drop.x, drop.y);
+      ctx.lineTo(drop.x - 4, drop.y + drop.length);
+      ctx.stroke();
+    }
+    const reflection = ctx.createLinearGradient(0, height - 60, 0, height);
+    reflection.addColorStop(0, "rgba(183,71,255,.08)");
+    reflection.addColorStop(1, "rgba(65,246,255,.18)");
+    ctx.fillStyle = reflection;
+    ctx.fillRect(0, height - 60, width, 60);
+    if (this.lightningFlash > 0) {
+      ctx.fillStyle = `rgba(224,220,255,${this.lightningFlash * 1.8})`;
+      ctx.fillRect(0, 0, width, height);
+    }
   }
 }
