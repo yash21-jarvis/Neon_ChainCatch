@@ -3,6 +3,7 @@ import { Menu } from "./menu.js";
 import { Player } from "./player.js";
 import { Controls } from "./controls.js";
 import { OrbField } from "./objects.js";
+import { SequenceLogic, resolveCollisions } from "./collision.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -23,6 +24,8 @@ const gameplay = {
     this.player = new Player(game);
     this.controls = new Controls(game, this.player);
     this.orbs = new OrbField(game.width, game.height);
+    this.sequence = new SequenceLogic();
+    this.debugHitboxes = false;
     this.controls.enter();
   },
   exit() {
@@ -33,12 +36,30 @@ const gameplay = {
   update(delta) {
     this.player.update(delta, this.controls.getAxis());
     this.orbs.update(delta);
+    resolveCollisions(this.orbs, this.player, this.sequence);
+  },
+  toggleDebug() {
+    this.debugHitboxes = !this.debugHitboxes;
   },
   render(ctx) {
     ctx.fillStyle = "#080d23";
     ctx.fillRect(0, 0, game.width, game.height);
     this.orbs.render(ctx);
     this.player.render(ctx);
+    if (this.debugHitboxes) {
+      ctx.strokeStyle = "#ff5574";
+      ctx.strokeRect(
+        this.player.x - this.player.width / 2,
+        this.player.y - this.player.height / 2,
+        this.player.width,
+        this.player.height
+      );
+      for (const orb of this.orbs.active) {
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
   }
 };
 

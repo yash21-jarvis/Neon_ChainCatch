@@ -44,6 +44,9 @@ export class Controls {
       event.preventDefault();
       this.keys.add(event.code);
     }
+    if (event.code === "KeyD" && !event.repeat) {
+      this.game.currentState?.toggleDebug?.();
+    }
     if (event.code === "Escape") this.game.changeState("menu");
   }
 
