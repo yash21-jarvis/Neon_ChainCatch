@@ -1,19 +1,15 @@
-const canvas = document.querySelector("#game-canvas");
-const context = canvas.getContext("2d");
+import { Game } from "./game.js";
 
-function resizeCanvas() {
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(window.innerWidth * ratio);
-  canvas.height = Math.round(window.innerHeight * ratio);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-}
+const game = new Game(
+  document.querySelector("#game-canvas"),
+  document.querySelector("#screen-layer")
+);
 
-function frame() {
-  context.fillStyle = "#070b1d";
-  context.fillRect(0, 0, window.innerWidth, window.innerHeight);
-  requestAnimationFrame(frame);
-}
+game.addState("menu", {
+  render(ctx) {
+    ctx.fillStyle = "#070b1d";
+    ctx.fillRect(0, 0, game.width, game.height);
+  }
+});
 
-window.addEventListener("resize", resizeCanvas);
-resizeCanvas();
-requestAnimationFrame(frame);
+game.start();
