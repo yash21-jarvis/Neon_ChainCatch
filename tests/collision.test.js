@@ -25,6 +25,7 @@ test("circle-to-catcher collision resolves and returns caught orbs to the pool",
   const player = { x: 480, y: 460, width: 124, height: 18 };
   const sequence = new SequenceLogic(["cyan"]);
   const orb = field.spawn("cyan");
+  orb.x = player.x;
   orb.y = 447;
   assert.equal(circleHitsCatcher(orb, player), true);
   let caught = 0;
