@@ -1,0 +1,21 @@
+body {
+  background: var(--night);
+  color: var(--ink);
+}
+
+#game,
+#game-canvas,
+#screen-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#game-canvas {
+  display: block;
+}
+
+#screen-layer {
+  pointer-events: none;
+}
