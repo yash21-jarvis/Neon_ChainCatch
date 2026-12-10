@@ -46,3 +46,53 @@ export class LaserBarriers {
     }
   }
 }
+
+export class QuantumMechanics {
+  constructor(width) {
+    this.width = width;
+    this.energy = 100;
+    this.teleportCooldown = 3.5;
+    this.pendingTeleport = null;
+  }
+
+  update(delta, player, axis, field) {
+    const movingFast = axis !== 0 || Math.abs(player.velocity) > 160 || Math.abs(player.targetX - player.x) > 14;
+    this.energy = Math.max(0, Math.min(100, this.energy + (movingFast ? -24 : 15) * delta));
+
+    if (this.pendingTeleport) {
+      const pending = this.pendingTeleport;
+      if (!pending.orb.active || pending.orb.activationId !== pending.activationId) {
+        this.pendingTeleport = null;
+      } else {
+        pending.remaining -= delta;
+        if (pending.remaining <= 0) {
+          pending.orb.x = pending.targetX;
+          pending.orb.teleportWarning = false;
+          this.pendingTeleport = null;
+          this.teleportCooldown = 4.5;
+        }
+      }
+    } else {
+      this.teleportCooldown -= delta;
+      if (this.teleportCooldown <= 0) {
+        const candidates = field.active.filter((orb) => orb.y > 105 && orb.y < player.y - 115 && !orb.teleportWarning);
+        const orb = candidates[Math.floor(Math.random() * candidates.length)];
+        if (orb) {
+          orb.teleportWarning = true;
+          this.pendingTeleport = {
+            orb,
+            activationId: orb.activationId,
+            remaining: 1.1,
+            targetX: 35 + Math.random() * (this.width - 70)
+          };
+        } else {
+          this.teleportCooldown = 1;
+        }
+      }
+    }
+  }
+
+  get movementScale() {
+    return this.energy > 0 ? Math.max(0, Math.min(1, this.energy / 35)) : 0;
+  }
+}

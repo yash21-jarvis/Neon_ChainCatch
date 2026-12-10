@@ -14,6 +14,7 @@ export class LevelBackground {
   render(ctx, level) {
     if (level.background === "training") this.renderTraining(ctx);
     else if (level.background === "chaos") this.renderChaos(ctx);
+    else if (level.background === "quantum") this.renderQuantum(ctx);
     else this.renderGeneric(ctx);
   }
 
@@ -115,5 +116,30 @@ export class LevelBackground {
       ctx.lineTo(width, y);
       ctx.stroke();
     }
+  }
+
+  renderQuantum(ctx) {
+    const { width, height } = this;
+    const sky = ctx.createLinearGradient(0, 0, width, height);
+    sky.addColorStop(0, "#09132d");
+    sky.addColorStop(0.52, "#1c1647");
+    sky.addColorStop(1, "#071326");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < 6; i += 1) {
+      const x = 95 + i * 155 + Math.sin(this.time * 0.5 + i) * 18;
+      const y = 120 + (i % 3) * 82 + Math.cos(this.time + i) * 12;
+      ctx.strokeStyle = i % 2 ? "rgba(65,246,255,.32)" : "rgba(167,107,255,.38)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 35 + Math.sin(this.time + i) * 6, 12, this.time * 0.3 + i, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(120,105,255,.12)";
+      ctx.fillRect(x - 24, y - 22, 48, 44);
+    }
+    ctx.globalAlpha = 0.12 + Math.sin(this.time * 13) * 0.025;
+    ctx.fillStyle = "#ad84ff";
+    for (let y = 0; y < height; y += 6) ctx.fillRect(0, y, width, 1);
+    ctx.globalAlpha = 1;
   }
 }

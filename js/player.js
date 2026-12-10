@@ -12,13 +12,19 @@ export class Player {
     this.targetX = this.x;
   }
 
-  update(delta, axis = 0) {
+  update(delta, axis = 0, mobility = 1) {
     this.previousX = this.x;
     const minX = this.width / 2 + 20;
     const maxX = this.game.width - minX;
+    if (mobility <= 0) {
+      this.velocity = 0;
+      this.targetX = this.x;
+      return;
+    }
     if (axis) {
-      this.velocity += axis * this.acceleration * this.sensitivity * delta;
-      this.velocity = Math.max(-this.maxSpeed, Math.min(this.maxSpeed, this.velocity));
+      this.velocity += axis * this.acceleration * this.sensitivity * mobility * delta;
+      const maxSpeed = this.maxSpeed * mobility;
+      this.velocity = Math.max(-maxSpeed, Math.min(maxSpeed, this.velocity));
       this.targetX = this.x;
     } else {
       this.velocity *= Math.exp(-9 * delta);
@@ -26,7 +32,7 @@ export class Player {
 
     if (this.targetX !== this.x && !axis) {
       const difference = this.targetX - this.x;
-      this.velocity = difference * Math.min(1, 13 * delta);
+      this.velocity = difference * Math.min(1, 13 * delta * mobility);
     }
     this.x += this.velocity * delta;
     this.x = Math.max(minX, Math.min(maxX, this.x));

@@ -9,7 +9,7 @@ import { HUD } from "./hud.js";
 import { LevelRun } from "./levels.js";
 import { ORB_TYPES } from "./objects.js";
 import { LevelBackground } from "./environment.js";
-import { LaserBarriers } from "./hazards.js";
+import { LaserBarriers, QuantumMechanics } from "./hazards.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -41,6 +41,7 @@ const gameplay = {
         : { cyan: 0.38, purple: 0.28, blue: 0.25, golden: 0.09 }
     });
     this.hazards = level.id === 2 ? new LaserBarriers(game.width, game.height) : null;
+    this.quantum = level.id === 3 ? new QuantumMechanics(game.width) : null;
     this.sequence = new SequenceLogic(level.sequence);
     this.scoring = new Scoring();
     this.debugHitboxes = false;
@@ -76,7 +77,9 @@ const gameplay = {
     if (this.levelRun.level.id === 2) {
       this.orbs.speedScale = 1 + Math.min(0.45, this.levelRun.elapsed * 0.004);
     }
-    this.player.update(delta, this.controls.getAxis());
+    const axis = this.controls.getAxis();
+    this.quantum?.update(delta, this.player, axis, this.orbs);
+    this.player.update(delta, axis, this.quantum?.movementScale ?? 1);
     this.hazards?.resolvePlayer(this.player);
     this.orbs.update(delta);
     this.scoring.update(delta);
@@ -172,7 +175,8 @@ const gameplay = {
       pointer: this.sequence.pointer,
       chain: this.sequence.chain,
       timer: this.levelRun.remaining,
-      lives: this.lives
+      lives: this.lives,
+      energy: this.quantum?.energy
     });
   }
 };

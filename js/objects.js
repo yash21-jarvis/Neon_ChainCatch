@@ -12,12 +12,14 @@ class Orb {
   }
 
   reset(type, x, y, speed, radius) {
+    this.activationId = (this.activationId || 0) + 1;
     this.type = type;
     this.x = x;
     this.y = y;
     this.speed = speed;
     this.radius = radius;
     this.phase = Math.random() * Math.PI * 2;
+    this.teleportWarning = false;
     this.active = true;
   }
 
@@ -51,6 +53,15 @@ class Orb {
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#fff";
       ctx.fillRect(this.x - this.radius * 1.2, this.y - 2, this.radius * 2.4, 2);
+    }
+    if (this.teleportWarning) {
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#b8a0ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 9 + Math.sin(this.phase * 4) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
     ctx.restore();
   }

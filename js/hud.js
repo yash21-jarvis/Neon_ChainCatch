@@ -125,7 +125,7 @@ export class HUD {
     this.layer.style.pointerEvents = "none";
   }
 
-  render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3 }) {
+  render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3, energy }) {
     const { width } = this.game;
     ctx.save();
     ctx.font = "600 12px Orbitron, sans-serif";
@@ -186,6 +186,16 @@ export class HUD {
     ctx.fillRect(width / 2 - 86, this.game.height - 21, 172, 4);
     ctx.fillStyle = "#41f6ff";
     ctx.fillRect(width / 2 - 86, this.game.height - 21, 172 * ((chain % 5) / 5), 4);
+    if (energy !== undefined) {
+      ctx.textAlign = "left";
+      ctx.font = "600 10px Orbitron, sans-serif";
+      ctx.fillStyle = "#a76bff";
+      ctx.fillText("MOVE ENERGY", 24, this.game.height - 42);
+      ctx.fillStyle = "rgba(255,255,255,.12)";
+      ctx.fillRect(24, this.game.height - 30, 116, 5);
+      ctx.fillStyle = "#a76bff";
+      ctx.fillRect(24, this.game.height - 30, 116 * (energy / 100), 5);
+    }
     ctx.restore();
   }
 }
