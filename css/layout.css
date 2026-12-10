@@ -1,6 +1,8 @@
 body {
   background: var(--night);
   color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
 }
 
 #game,
@@ -18,4 +20,56 @@ body {
 
 #screen-layer {
   pointer-events: none;
+}
+
+.glass-panel {
+  border: 1px solid rgba(114, 223, 255, 0.22);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.06), 0 20px 70px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(18px);
+}
+
+.neon-border {
+  border: 1px solid rgba(65, 246, 255, 0.65);
+  box-shadow: inset 0 0 18px rgba(65, 246, 255, 0.08), var(--glow-cyan);
+}
+
+.neon-gradient {
+  color: transparent;
+  background: linear-gradient(100deg, var(--cyan), #fff, var(--violet), var(--pink));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.neon-button {
+  color: var(--ink);
+  border: 1px solid rgba(65, 246, 255, 0.48);
+  border-radius: 12px;
+  background: linear-gradient(110deg, rgba(65, 246, 255, 0.14), rgba(167, 107, 255, 0.16));
+  box-shadow: inset 0 0 16px rgba(65, 246, 255, 0.06);
+  cursor: pointer;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: transform 160ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.neon-button:hover,
+.neon-button:focus-visible {
+  border-color: var(--cyan);
+  box-shadow: var(--glow-cyan);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.neon-button:active {
+  animation: button-pulse 220ms ease-out;
+}
+
+.screen-enter {
+  animation: screen-enter 360ms ease both;
+}
+
+.screen-exit {
+  animation: screen-exit 220ms ease both;
 }

@@ -3,3 +3,31 @@
     filter: brightness(1.35);
   }
 }
+
+@keyframes button-pulse {
+  50% {
+    transform: scale(0.97);
+  }
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes screen-exit {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.01);
+  }
+}
+
+.logo-glow {
+  animation: neon-pulse 2.4s ease-in-out infinite;
+}
