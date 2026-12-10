@@ -67,6 +67,23 @@ export class HUD {
     this.show();
   }
 
+  gameOver({ score, onRetry, onMenu }) {
+    this.paused = true;
+    this.layer.style.pointerEvents = "auto";
+    this.layer.innerHTML = `<style>${style}</style>
+      <section class="pause-layer screen-enter">
+        <div class="pause-card glass-panel neon-border">
+          <div class="menu-kicker">Signal lost</div>
+          <h2 style="color:var(--red)">GAME OVER</h2>
+          <p>FINAL SCORE &nbsp; <strong>${score}</strong></p>
+          <button class="neon-button primary-action" data-retry>TRY AGAIN</button>
+          <button class="neon-button" data-menu>MAIN MENU</button>
+        </div>
+      </section>`;
+    this.layer.querySelector("[data-retry]").addEventListener("click", onRetry);
+    this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
+  }
+
   hide() {
     this.layer.replaceChildren();
     this.layer.style.pointerEvents = "none";

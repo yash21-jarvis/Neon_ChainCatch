@@ -30,6 +30,9 @@ const gameplay = {
     this.scoring = new Scoring();
     this.debugHitboxes = false;
     this.paused = false;
+    this.lives = 3;
+    this.hitFlash = 0;
+    this.shakeTime = 0;
     this.controls.enter();
     this.hud = new HUD(game, {
       onPause: () => { this.paused = true; },
@@ -44,6 +47,8 @@ const gameplay = {
   },
   update(delta) {
     if (this.paused) return;
+    this.hitFlash = Math.max(0, this.hitFlash - delta);
+    this.shakeTime = Math.max(0, this.shakeTime - delta);
     this.player.update(delta, this.controls.getAxis());
     this.orbs.update(delta);
     this.scoring.update(delta);
@@ -53,27 +58,46 @@ const gameplay = {
       this.sequence,
       (orb, result) => {
         if (result.correct) this.scoring.recordCatch(orb.type, result.chain, orb.x, orb.y);
-        else this.scoring.recordWrongCatch(orb.x, orb.y);
+        else {
+          this.scoring.recordWrongCatch(orb.x, orb.y);
+          if (orb.type !== "glitch") this.applyPenalty();
+        }
+        if (orb.type === "glitch") this.applyPenalty();
+      },
+      (_orb, requiredMiss) => {
+        if (requiredMiss) this.applyPenalty();
       }
     );
+    if (this.lives <= 0) this.showGameOver();
+  },
+  applyPenalty() {
+    this.lives = Math.max(0, this.lives - 1);
+    this.hitFlash = 0.22;
+    this.shakeTime = 0.28;
+    if (this.lives === 0) this.showGameOver();
+  },
+  showGameOver() {
+    if (this.paused) return;
+    this.paused = true;
+    this.hud.gameOver({
+      score: this.scoring.score,
+      onRetry: () => game.changeState("gameplay"),
+      onMenu: () => game.changeState("menu")
+    });
   },
   toggleDebug() {
     this.debugHitboxes = !this.debugHitboxes;
   },
   render(ctx) {
+    ctx.save();
+    if (this.shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 8);
+    }
     ctx.fillStyle = "#080d23";
     ctx.fillRect(0, 0, game.width, game.height);
     this.orbs.render(ctx);
     this.player.render(ctx);
     this.scoring.render(ctx);
-    this.hud.render(ctx, {
-      score: this.scoring.score,
-      sequence: this.sequence.sequence,
-      pointer: this.sequence.pointer,
-      chain: this.sequence.chain,
-      timer: 60,
-      lives: 3
-    });
     if (this.debugHitboxes) {
       ctx.strokeStyle = "#ff5574";
       ctx.strokeRect(
@@ -88,6 +112,19 @@ const gameplay = {
         ctx.stroke();
       }
     }
+    ctx.restore();
+    if (this.hitFlash > 0) {
+      ctx.fillStyle = `rgba(255,45,91,${this.hitFlash * 0.62})`;
+      ctx.fillRect(0, 0, game.width, game.height);
+    }
+    if (!this.hud.paused || this.lives > 0) this.hud.render(ctx, {
+      score: this.scoring.score,
+      sequence: this.sequence.sequence,
+      pointer: this.sequence.pointer,
+      chain: this.sequence.chain,
+      timer: 60,
+      lives: this.lives
+    });
   }
 };
 
