@@ -104,6 +104,22 @@ export class HUD {
     this.layer.querySelector("[data-menu]").addEventListener("click", onMenu);
   }
 
+  tutorial(onStart) {
+    this.paused = true;
+    this.layer.style.pointerEvents = "auto";
+    this.layer.innerHTML = `<style>${style}</style>
+      <section class="pause-layer screen-enter">
+        <div class="pause-card glass-panel neon-border">
+          <div class="menu-kicker">Training simulation</div>
+          <h2 class="neon-gradient">CATCH THE CHAIN</h2>
+          <p>Catch the glowing orb shown next in the sequence. A correct catch builds your chain; missing or catching the wrong orb costs energy.</p>
+          <p><strong>A / D</strong> or <strong>← / →</strong> to move. Move with your mouse or drag on touch.</p>
+          <button class="neon-button primary-action" data-start>BEGIN TRAINING</button>
+        </div>
+      </section>`;
+    this.layer.querySelector("[data-start]").addEventListener("click", onStart);
+  }
+
   hide() {
     this.layer.replaceChildren();
     this.layer.style.pointerEvents = "none";

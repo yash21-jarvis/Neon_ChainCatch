@@ -8,6 +8,7 @@ import { Scoring } from "./scoring.js";
 import { HUD } from "./hud.js";
 import { LevelRun } from "./levels.js";
 import { ORB_TYPES } from "./objects.js";
+import { LevelBackground } from "./environment.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
@@ -26,6 +27,7 @@ const menu = new Menu(game, {
 const gameplay = {
   enter(levelId = 1) {
     this.player = new Player(game);
+    this.background = new LevelBackground(game.width, game.height);
     this.controls = new Controls(game, this.player);
     this.orbs = new OrbField(game.width, game.height);
     this.levelRun = new LevelRun(levelId);
@@ -50,6 +52,13 @@ const gameplay = {
       onResume: () => { this.paused = false; }
     });
     this.hud.show();
+    if (level.id === 1) {
+      this.paused = true;
+      this.hud.tutorial(() => {
+        this.paused = false;
+        this.hud.show();
+      });
+    }
   },
   exit() {
     this.controls?.exit();
@@ -60,6 +69,7 @@ const gameplay = {
     if (this.paused) return;
     this.hitFlash = Math.max(0, this.hitFlash - delta);
     this.shakeTime = Math.max(0, this.shakeTime - delta);
+    this.background.update(delta);
     this.player.update(delta, this.controls.getAxis());
     this.orbs.update(delta);
     this.scoring.update(delta);
@@ -124,8 +134,7 @@ const gameplay = {
     if (this.shakeTime > 0) {
       ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 8);
     }
-    ctx.fillStyle = "#080d23";
-    ctx.fillRect(0, 0, game.width, game.height);
+    this.background.render(ctx, this.levelRun.level);
     this.orbs.render(ctx);
     this.player.render(ctx);
     this.scoring.render(ctx);
