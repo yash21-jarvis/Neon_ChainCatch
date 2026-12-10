@@ -10,16 +10,25 @@ import { LevelRun } from "./levels.js";
 import { LevelBackground } from "./environment.js";
 import { LaserBarriers, QuantumMechanics, StormMechanics, CoreMechanics } from "./hazards.js";
 import { PowerUps } from "./powerups.js";
+import { AudioSystem } from "./audio.js";
 
 const game = new Game(
   document.querySelector("#game-canvas"),
   document.querySelector("#screen-layer")
 );
+const audio = new AudioSystem();
 
 const menu = new Menu(game, {
+  getStats: () => ({ sound: audio.musicEnabled && audio.effectsEnabled }),
   onAction(action) {
+    audio.unlock();
     if (action === "play") return game.changeState("gameplay");
-    if (action === "sound") return;
+    if (action === "sound") {
+      const enabled = !audio.effectsEnabled || !audio.musicEnabled;
+      audio.setMusicEnabled(enabled);
+      audio.setEffectsEnabled(enabled);
+      return menu.show();
+    }
     menu.layer.querySelector(".menu-subtitle").textContent =
       action === "play" ? "Get ready to catch the sequence..." : `${action.toUpperCase()} — coming online soon`;
   }
@@ -34,6 +43,7 @@ const gameplay = {
     this.levelRun = new LevelRun(levelId);
     const level = this.levelRun.level;
     this.powerups = new PowerUps(level.powerups);
+    this.orbs.onSpawn = () => audio.play("spawn");
     this.orbs.configure({
       spawnInterval: level.spawnRate,
       fallSpeed: level.fallSpeed,
@@ -55,9 +65,10 @@ const gameplay = {
     this.hitFlash = 0;
     this.shakeTime = 0;
     this.controls.enter();
+    audio.startMusic(level.id);
     this.hud = new HUD(game, {
-      onPause: () => { this.paused = true; },
-      onResume: () => { this.paused = false; }
+      onPause: () => { this.paused = true; audio.pauseMusic(); },
+      onResume: () => { this.paused = false; audio.resumeMusic(); }
     });
     this.hud.show();
     if (level.id === 1) {
@@ -73,6 +84,7 @@ const gameplay = {
     this.orbs?.clear();
     this.powerups?.clear();
     this.hud?.hide();
+    audio.stopMusic();
   },
   update(delta) {
     if (this.paused) return;
@@ -88,6 +100,7 @@ const gameplay = {
     if (!this.powerups.isActive("timeFreeze")) {
       this.powerups.updateDrops(delta, this.levelRun.elapsed, this.player, (type) => {
         if (type === "energyBoost" && this.quantum) this.quantum.energy = 100;
+        audio.play("powerup");
       });
     }
     const frozen = this.powerups.isActive("timeFreeze");
@@ -116,6 +129,8 @@ const gameplay = {
         this.sequence,
         (orb, result) => {
           if (result.correct) {
+            audio.play(orb.type === "golden" ? "golden" : "catch");
+            if (result.chain > 0 && result.chain % 5 === 0) audio.play("combo");
             const scored = this.scoring.recordCatch(
               orb.type,
               result.chain,
@@ -126,6 +141,7 @@ const gameplay = {
             );
             this.levelRun.recordCatch(orb.type, scored.points, result.chain);
           } else {
+            audio.play(orb.type === "glitch" ? "glitch" : "wrong");
             this.scoring.recordWrongCatch(orb.x, orb.y);
             if (orb.type !== "glitch") this.applyPenalty(false);
           }
@@ -154,6 +170,8 @@ const gameplay = {
   },
   showGameOver() {
     if (this.paused) return;
+    audio.play("gameOver");
+    audio.pauseMusic();
     this.paused = true;
     this.hud.gameOver({
       score: this.scoring.score,
@@ -163,6 +181,8 @@ const gameplay = {
   },
   showLevelComplete() {
     if (this.paused) return;
+    audio.play(this.levelRun.level.id === 5 ? "victory" : "levelComplete");
+    audio.pauseMusic();
     this.paused = true;
     const level = this.levelRun.level;
     this.hud.levelComplete({
