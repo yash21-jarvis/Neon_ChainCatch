@@ -13,6 +13,7 @@ export class Player {
   }
 
   update(delta, axis = 0) {
+    this.previousX = this.x;
     const minX = this.width / 2 + 20;
     const maxX = this.game.width - minX;
     if (axis) {

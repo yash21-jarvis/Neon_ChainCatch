@@ -80,12 +80,14 @@ export class LevelRun {
   load(levelId) {
     this.level = getLevel(levelId);
     this.remaining = this.level.timeLimit;
+    this.elapsed = 0;
     this.progress = { catches: 0, score: 0, chain: 0, golden: 0, glitchPenalties: 0 };
     this.status = "running";
   }
 
   update(delta) {
     if (this.status !== "running") return this.status;
+    this.elapsed += delta;
     this.remaining = Math.max(0, this.remaining - delta);
     if (this.remaining === 0) this.status = "lost";
     return this.status;

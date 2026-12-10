@@ -13,6 +13,7 @@ export class LevelBackground {
 
   render(ctx, level) {
     if (level.background === "training") this.renderTraining(ctx);
+    else if (level.background === "chaos") this.renderChaos(ctx);
     else this.renderGeneric(ctx);
   }
 
@@ -75,6 +76,40 @@ export class LevelBackground {
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = "rgba(65,246,255,.08)";
     for (let y = 0; y < height; y += 38) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+  }
+
+  renderChaos(ctx) {
+    const { width, height } = this;
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, "#160d2b");
+    sky.addColorStop(0.65, "#211332");
+    sky.addColorStop(1, "#090c1d");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+    for (let x = 0; x < width; x += 74) {
+      const buildingHeight = 160 + Math.abs(Math.sin(x * 0.18)) * 150;
+      ctx.fillStyle = x % 3 ? "#17162e" : "#20142c";
+      ctx.fillRect(x, height - buildingHeight, 66, buildingHeight);
+      ctx.fillStyle = "rgba(255,66,119,.42)";
+      for (let y = height - buildingHeight + 20; y < height - 20; y += 28) {
+        if (Math.sin(y * 0.16 + x) > 0) ctx.fillRect(x + 12, y, 22, 4);
+      }
+    }
+    const adX = (width - (this.time * 68) % (width + 130)) - 130;
+    ctx.fillStyle = "rgba(136,70,255,.22)";
+    ctx.fillRect(adX, 126, 128, 40);
+    ctx.strokeStyle = "rgba(255,67,133,.78)";
+    ctx.strokeRect(adX, 126, 128, 40);
+    ctx.fillStyle = "#ff85b4";
+    ctx.font = "700 12px Orbitron, sans-serif";
+    ctx.fillText("NIGHT//SHIFT", adX + 8, 151);
+    ctx.strokeStyle = "rgba(255,70,125,.14)";
+    for (let y = height - 70; y < height; y += 17) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(width, y);
