@@ -9,8 +9,10 @@ export const POWERUP_TYPES = Object.freeze({
 });
 
 export class PowerUps {
-  constructor(schedule = []) {
+  constructor(schedule = [], width = 960, height = 540) {
     this.schedule = schedule.map((item) => ({ ...item, spawned: false }));
+    this.width = width;
+    this.height = height;
     this.drops = [];
     this.effects = new Map();
   }
@@ -28,7 +30,7 @@ export class PowerUps {
         item.spawned = true;
         this.drops.push({
           type: item.type,
-          x: 30 + Math.random() * (960 - 60),
+          x: 30 + Math.random() * (this.width - 60),
           y: -18,
           radius: 15,
           speed: 105,
@@ -44,7 +46,7 @@ export class PowerUps {
         this.activate(drop.type);
         onCollect(drop.type);
         this.drops.splice(i, 1);
-      } else if (drop.y - drop.radius > 560) {
+      } else if (drop.y - drop.radius > this.height + 20) {
         this.drops.splice(i, 1);
       }
     }

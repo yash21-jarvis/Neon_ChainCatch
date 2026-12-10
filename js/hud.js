@@ -206,24 +206,30 @@ export class HUD {
 
   render(ctx, { level = "NEON TRAINING", score = 0, sequence, pointer = 0, chain = 0, timer = 60, lives = 3, energy, activeEffects = [] }) {
     const { width } = this.game;
+    const compact = width < 600;
+    const leftX = compact ? 12 : 22;
+    const leftWidth = compact ? 154 : 184;
+    const rightX = compact ? width - 162 : width - 196;
+    const rightWidth = compact ? 150 : 174;
+    const sequenceY = compact ? 88 : 18;
     ctx.save();
-    ctx.font = "600 12px Orbitron, sans-serif";
+    ctx.font = `600 ${compact ? 10 : 12}px Orbitron, sans-serif`;
     ctx.textBaseline = "middle";
     ctx.fillStyle = "rgba(8,14,34,.84)";
     ctx.strokeStyle = "rgba(65,246,255,.35)";
     ctx.lineWidth = 1;
-    roundedPanel(ctx, 22, 18, 184, 60);
+    roundedPanel(ctx, leftX, 18, leftWidth, 60);
     ctx.textAlign = "left";
     ctx.fillStyle = "#9dafcc";
-    ctx.fillText(level.toUpperCase(), 38, 36);
+    ctx.fillText(level.toUpperCase(), leftX + 14, 36, leftWidth - 24);
     ctx.fillStyle = "#eaf6ff";
-    ctx.font = "700 18px Orbitron, sans-serif";
-    ctx.fillText(String(score).padStart(5, "0"), 38, 59);
+    ctx.font = `700 ${compact ? 15 : 18}px Orbitron, sans-serif`;
+    ctx.fillText(String(score).padStart(5, "0"), leftX + 14, 59);
 
     const sequenceWidth = sequence.length * 38 + (sequence.length - 1) * 9 + 32;
     ctx.fillStyle = "rgba(8,14,34,.84)";
     ctx.strokeStyle = "rgba(65,246,255,.35)";
-    roundedPanel(ctx, (width - sequenceWidth) / 2, 18, sequenceWidth, 60);
+    roundedPanel(ctx, (width - sequenceWidth) / 2, sequenceY, sequenceWidth, 60);
     sequence.forEach((type, index) => {
       const x = (width - sequenceWidth) / 2 + 17 + index * 47;
       const color = ORB_TYPES[type].color;
@@ -232,26 +238,26 @@ export class HUD {
       ctx.globalAlpha = index === pointer ? 1 : 0.32;
       ctx.shadowColor = color;
       ctx.shadowBlur = index === pointer ? 15 : 0;
-      ctx.arc(x + 13, 47, index === pointer ? 11 : 9, 0, Math.PI * 2);
+      ctx.arc(x + 13, sequenceY + 27, index === pointer ? 11 : 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.shadowBlur = 0;
       ctx.fillStyle = index === pointer ? "#fff" : "#8fa1bd";
       ctx.font = "600 10px Orbitron, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(String(index + 1), x + 13, 72);
+      ctx.fillText(String(index + 1), x + 13, sequenceY + 52);
     });
 
     ctx.fillStyle = "rgba(8,14,34,.84)";
     ctx.strokeStyle = "rgba(65,246,255,.35)";
-    roundedPanel(ctx, width - 196, 18, 174, 60);
+    roundedPanel(ctx, rightX, 18, rightWidth, 60);
     ctx.textAlign = "left";
     ctx.fillStyle = timer <= 10 ? "#ff5574" : "#eaf6ff";
     ctx.font = "700 15px Orbitron, sans-serif";
-    ctx.fillText(`${Math.ceil(timer)}s`, width - 180, 39);
-    ctx.font = "600 12px Orbitron, sans-serif";
+    ctx.fillText(`${Math.ceil(timer)}s`, rightX + 14, 39);
+    ctx.font = `600 ${compact ? 12 : 12}px Orbitron, sans-serif`;
     ctx.fillStyle = "#ff6d9c";
-    ctx.fillText(`${"♥".repeat(Math.max(0, lives))}${"·".repeat(Math.max(0, 3 - lives))}`, width - 180, 62);
+    ctx.fillText(`${"♥".repeat(Math.max(0, lives))}${"·".repeat(Math.max(0, 3 - lives))}`, rightX + 14, 62);
 
     const combo = multiplierForChain(chain);
     ctx.textAlign = "center";
@@ -276,8 +282,8 @@ export class HUD {
       ctx.fillRect(24, this.game.height - 30, 116 * (energy / 100), 5);
     }
     activeEffects.forEach((effect, index) => {
-      const x = width - 196;
-      const y = 96 + index * 24;
+      const x = rightX + 2;
+      const y = (compact ? 156 : 96) + index * 20;
       ctx.textAlign = "left";
       ctx.font = "600 10px Orbitron, sans-serif";
       ctx.fillStyle = effect.color;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PowerUps } from "../js/powerups.js";
+import { POWERUP_TYPES, PowerUps } from "../js/powerups.js";
 import { Scoring } from "../js/scoring.js";
 
 test("power-ups expire and the shield absorbs exactly one penalty", () => {
@@ -18,4 +18,12 @@ test("double score combines with the chain multiplier", () => {
   const scoring = new Scoring();
   powerups.activate("doubleScore");
   assert.equal(scoring.recordCatch("blue", 5, 0, 0, 0, 2).points, 60);
+});
+
+test("all five power-ups can be activated and are exposed to the HUD", () => {
+  const powerups = new PowerUps();
+  for (const type of Object.keys(POWERUP_TYPES)) powerups.activate(type);
+  assert.equal(powerups.getActiveEffects().length, 5);
+  assert.equal(powerups.isActive("magnetCatch"), true);
+  assert.equal(powerups.isActive("energyBoost"), true);
 });

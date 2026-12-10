@@ -53,6 +53,9 @@ const menu = new Menu(game, {
 const gameplay = {
   enter(levelId = 1) {
     this.player = new Player(game);
+    this.basePlayerWidth = game.width < 600 ? 104 : 124;
+    this.player.width = this.basePlayerWidth;
+    this.player.y = game.height - 68;
     this.background = new LevelBackground(game.width, game.height);
     const settings = storage.getSettings();
     this.background.setQuality(settings.graphicsQuality);
@@ -62,7 +65,7 @@ const gameplay = {
     this.orbs = new OrbField(game.width, game.height);
     this.levelRun = new LevelRun(levelId);
     const level = this.levelRun.level;
-    this.powerups = new PowerUps(level.powerups);
+    this.powerups = new PowerUps(level.powerups, game.width, game.height);
     this.orbs.onSpawn = () => audio.play("spawn");
     this.orbs.configure({
       spawnInterval: level.spawnRate,
@@ -125,7 +128,7 @@ const gameplay = {
     this.powerups.updateEffects(delta);
     this.hud.update(delta);
     const axis = this.controls.getAxis();
-    this.player.width = this.powerups.isActive("magnetCatch") ? 186 : 124;
+    this.player.width = this.powerups.isActive("magnetCatch") ? this.basePlayerWidth * 1.5 : this.basePlayerWidth;
     this.quantum?.update(delta, this.player, axis, this.orbs);
     const movementBoost = this.powerups.isActive("energyBoost") ? 1.2 : 1;
     this.player.update(delta, axis, (this.quantum?.movementScale ?? 1) * movementBoost);
@@ -267,6 +270,37 @@ const gameplay = {
     if (this.paused) this.hud.resume();
     else this.hud.pause();
   },
+  resize(width, height) {
+    if (!this.player) return;
+    const oldWidth = this.background.width;
+    const oldHeight = this.background.height;
+    const scaleX = width / oldWidth;
+    const scaleY = height / oldHeight;
+    this.player.x *= scaleX;
+    this.player.targetX *= scaleX;
+    this.player.previousX *= scaleX;
+    this.player.y = height - 68;
+    this.basePlayerWidth = width < 600 ? 104 : 124;
+    this.player.width = this.powerups.isActive("magnetCatch") ? this.basePlayerWidth * 1.5 : this.basePlayerWidth;
+    this.background.width = width;
+    this.background.height = height;
+    this.background.setQuality(this.background.quality);
+    this.effects.width = width;
+    this.effects.height = height;
+    this.effects.trail.forEach((point) => { point.x *= scaleX; point.y *= scaleY; });
+    this.orbs.width = width;
+    this.orbs.height = height;
+    this.orbs.active.forEach((orb) => { orb.x *= scaleX; orb.y *= scaleY; });
+    this.powerups.width = width;
+    this.powerups.height = height;
+    this.powerups.drops.forEach((drop) => { drop.x *= scaleX; drop.y *= scaleY; });
+    if (this.hazards) {
+      const elapsed = this.hazards.elapsed;
+      this.hazards = new LaserBarriers(width, height, this.levelRun.level.id === 4);
+      this.hazards.elapsed = elapsed;
+    }
+    if (this.quantum) this.quantum.width = width;
+  },
   render(ctx) {
     ctx.save();
     if (this.shakeTime > 0) {
@@ -333,6 +367,8 @@ function applySettings(changes) {
     } else {
       console.error("Fullscreen is not supported by this browser");
       storage.saveSettings({ fullscreen: false });
+      const checkbox = game.screenLayer.querySelector('[data-setting="fullscreen"]');
+      if (checkbox) checkbox.checked = false;
     }
   } else if (!settings.fullscreen && document.fullscreenElement && document.exitFullscreen) {
     document.exitFullscreen().catch((error) => console.error("Could not exit fullscreen:", error));

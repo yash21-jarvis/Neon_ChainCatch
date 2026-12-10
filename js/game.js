@@ -37,6 +37,9 @@ export class Game {
     const ratio = window.devicePixelRatio || 1;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
+    const portrait = viewportHeight > viewportWidth;
+    this.width = portrait ? 540 : 960;
+    this.height = portrait ? 1170 : 540;
     this.canvas.width = Math.round(viewportWidth * ratio);
     this.canvas.height = Math.round(viewportHeight * ratio);
     this.scale = Math.min(viewportWidth / this.width, viewportHeight / this.height);

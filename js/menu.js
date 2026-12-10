@@ -74,6 +74,8 @@ export class Menu {
     this.layer = game.screenLayer;
     this.onAction = onAction;
     this.getStats = getStats;
+    this.lastWidth = game.width;
+    this.lastHeight = game.height;
     this.particles = Array.from({ length: 65 }, () => ({
       x: Math.random() * game.width,
       y: Math.random() * game.height,
@@ -92,6 +94,17 @@ export class Menu {
   exit() {
     this.layer.replaceChildren();
     this.layer.style.pointerEvents = "none";
+  }
+
+  resize(width, height) {
+    const scaleX = width / this.lastWidth;
+    const scaleY = height / this.lastHeight;
+    for (const particle of this.particles) {
+      particle.x *= scaleX;
+      particle.y *= scaleY;
+    }
+    this.lastWidth = width;
+    this.lastHeight = height;
   }
 
   show() {

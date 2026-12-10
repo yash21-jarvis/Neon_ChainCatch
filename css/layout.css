@@ -3,6 +3,9 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #game,
@@ -16,6 +19,7 @@ body {
 
 #game-canvas {
   display: block;
+  touch-action: none;
 }
 
 #screen-layer {
@@ -64,6 +68,18 @@ body {
 
 .neon-button:active {
   animation: button-pulse 220ms ease-out;
+}
+
+.neon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (pointer: coarse) {
+  .neon-button {
+    min-height: 50px;
+    touch-action: manipulation;
+  }
 }
 
 .screen-enter {

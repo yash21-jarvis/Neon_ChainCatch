@@ -28,3 +28,12 @@ test("completed runs receive one to three stars from score and accuracy", () => 
   assert.equal(starsForRun(level, { score: 180, highestChain: 5, accuracy: 70 }), 2);
   assert.equal(starsForRun(level, { score: 230, highestChain: 8, accuracy: 90 }), 3);
 });
+
+test("objective targets can be met for every level", () => {
+  for (let id = 2; id <= 5; id += 1) {
+    const run = new LevelRun(id);
+    const goal = run.level.objectives;
+    for (let i = 0; i < goal.catches; i += 1) run.recordCatch("golden", 100, goal.chain);
+    assert.equal(run.evaluate(3), "won", `level ${id} should have a completable objective set`);
+  }
+});

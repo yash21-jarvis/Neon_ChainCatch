@@ -6,6 +6,7 @@ export class Player {
     this.x = game.width / 2;
     this.y = game.height - 68;
     this.velocity = 0;
+    this.previousX = this.x;
     this.acceleration = 2100;
     this.maxSpeed = 680;
     this.sensitivity = 1;
